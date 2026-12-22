@@ -969,18 +969,21 @@ export default function MapPage() {
             </div>
 
             <div className="p-4 border-b bg-gray-50">
-              <div className="flex items-center justify-center mb-2">
-                <RadarChart dong={selectedDong} size={160} />
-              </div>
-              {/* 지수 설명 콜아웃 */}
-              <div className="text-[10px] text-gray-500 mb-3 p-2 bg-white rounded border space-y-0.5">
-                <p><strong className="text-orange-600">가족</strong>=학원·소아과 <strong className="text-green-600">생활</strong>=슈퍼·세탁소 <strong className="text-cyan-600">1인</strong>=고시원·편의점</p>
-                <p><strong className="text-blue-600">오피스</strong>=사무실 <strong className="text-red-600">건강</strong>=헬스·필라테스 | 1=서울평균, 2=2배 집중</p>
+              <div className="flex items-start gap-3">
+                <RadarChart dong={selectedDong} size={150} />
+                <div className="text-[10px] text-gray-600 space-y-1 flex-1 pt-2">
+                  <p><span className="font-semibold text-orange-600">가족</span> 아이 키우는 동네</p>
+                  <p><span className="font-semibold text-green-600">생활</span> 장 보는 주거지</p>
+                  <p><span className="font-semibold text-cyan-600">1인</span> 학생·청년 동네</p>
+                  <p><span className="font-semibold text-blue-600">오피스</span> 직장인 업무지구</p>
+                  <p><span className="font-semibold text-red-600">건강</span> 운동에 돈 쓰는 동네</p>
+                  <p className="text-gray-400 pt-1">1=서울평균, 2=2배</p>
+                </div>
               </div>
               {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
-                <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
+                <p className="text-sm text-gray-700 leading-relaxed mt-3">{parseAnalysisText(analysisResult).oneLiner}</p>
               ) : analysisLoading ? (
-                <p className="text-sm text-gray-400">분석 중...</p>
+                <p className="text-sm text-gray-400 mt-3">분석 중...</p>
               ) : null}
             </div>
 
