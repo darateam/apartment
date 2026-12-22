@@ -335,9 +335,14 @@ export default function MapPage() {
         }
       }
       
+      const foundDongData = data.foundDong 
+        ? dongs.find(d => d.행정동코드 === data.foundDong.행정동코드) 
+        : selectedDong
+      
       const assistantMsg: ChatMessage = {
         role: 'assistant',
-        content: data.response
+        content: data.response,
+        dongInfo: foundDongData
       }
       setChatMessages(prev => [...prev, assistantMsg])
     } catch (err) {
@@ -615,6 +620,20 @@ export default function MapPage() {
               }`}>
                 {msg.role === 'assistant' ? (
                   <div className="prose prose-sm max-w-none">
+                    {msg.dongInfo && (
+                      <div className="mb-3 p-2 bg-white rounded-lg border flex items-start gap-3">
+                        <div className="w-[80px] text-xs space-y-0.5 shrink-0">
+                          <div className="flex justify-between"><span className="text-gray-500">가족</span><span className="font-bold text-blue-600">{msg.dongInfo.가족지수?.toFixed(2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-500">생활</span><span className="font-bold text-blue-600">{msg.dongInfo.생활지수?.toFixed(2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-500">1인</span><span className="font-bold text-blue-600">{msg.dongInfo['1인지수']?.toFixed(2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-500">오피스</span><span className="font-bold text-blue-600">{msg.dongInfo.오피스지수?.toFixed(2)}</span></div>
+                          <div className="flex justify-between"><span className="text-gray-500">건강</span><span className="font-bold text-blue-600">{msg.dongInfo.건강지수?.toFixed(2)}</span></div>
+                        </div>
+                        <div className="flex-1 flex justify-center">
+                          <RadarChart dong={msg.dongInfo} />
+                        </div>
+                      </div>
+                    )}
                     {msg.content.split('\n').map((line, j) => {
                       if (line.startsWith('## ')) {
                         return <h3 key={j} className="text-base font-bold mt-3 mb-1">{line.replace('## ', '')}</h3>
