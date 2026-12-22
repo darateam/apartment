@@ -684,7 +684,18 @@ export default function MapPage() {
             setApartmentResults([])
           }
         } else {
-          alert(`"${query}" 검색 결과가 없습니다. 다른 주소나 건물명을 입력해주세요.`)
+          const addrRes = await fetch(`/api/search-address?q=${encodeURIComponent(query)}`)
+          const addrData = await addrRes.json()
+          if (addrData.success && addrData.dongCode) {
+            const dong = dongs.find(d => d.행정동코드 === addrData.dongCode)
+            if (dong) {
+              handleDongClick(dong)
+              setApartmentSearch('')
+              setApartmentResults([])
+              return
+            }
+          }
+          alert(`"${query}" 검색 결과가 없습니다.`)
         }
       }
     } catch {

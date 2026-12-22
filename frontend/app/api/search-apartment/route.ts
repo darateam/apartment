@@ -44,16 +44,11 @@ async function loadData() {
   return { details: dongDetailsData!, dongs: dongsData! }
 }
 
-export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams
-  const query = searchParams.get('q')?.trim().toLowerCase()
-  
-  if (!query || query.length < 2) {
-    return NextResponse.json({ results: [] })
-  }
-  
-  const { details, dongs } = await loadData()
-  
+function searchBuildings(
+  details: Record<string, DongDetails>,
+  dongs: Array<{ 행정동코드: string; 시군구: string; 행정동: string }>,
+  query: string
+) {
   const results: Array<{
     apartmentName: string
     dongCode: string
@@ -105,6 +100,28 @@ export async function GET(request: NextRequest) {
           address: ''
         })
       }
+    }
+  }
+  
+  return results
+}
+
+export async function GET(request: NextRequest) {
+  const searchParams = request.nextUrl.searchParams
+  const query = searchParams.get('q')?.trim().toLowerCase()
+  
+  if (!query || query.length < 2) {
+    return NextResponse.json({ results: [] })
+  }
+  
+  const { details, dongs } = await loadData()
+  
+  let results = searchBuildings(details, dongs, query)
+  
+  if (results.length === 0) {
+    const roadName = query.replace(/\s*\d+[-\d]*\s*$/g, '').trim()
+    if (roadName && roadName !== query && roadName.length >= 2) {
+      results = searchBuildings(details, dongs, roadName)
     }
   }
   
