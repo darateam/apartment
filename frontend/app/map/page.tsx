@@ -24,14 +24,22 @@ const Circle = dynamic(
 import 'leaflet/dist/leaflet.css'
 
 const STORE_COLORS: Record<string, string> = {
-  '음식': '#dc2626',
-  '소매': '#2563eb', 
-  '서비스': '#059669',
-  '의료': '#7c3aed',
-  '교육': '#d97706',
-  '숙박': '#db2777',
+  '편의점': '#2563eb',
+  '코인세탁': '#0891b2',
+  '학원': '#d97706',
+  '소아과': '#ec4899',
+  '슈퍼마켓': '#059669',
+  '미용실': '#8b5cf6',
+  '세탁소': '#06b6d4',
+  '약국': '#7c3aed',
+  '병원': '#dc2626',
+  '카페': '#f59e0b',
+  '음식점': '#ef4444',
   '주점': '#ea580c',
-  '부동산': '#4f46e5'
+  '숙박': '#db2777',
+  '부동산': '#4f46e5',
+  '헬스장': '#10b981',
+  '필라테스': '#14b8a6'
 }
 
 interface Store {
@@ -258,44 +266,45 @@ export default function MapPage() {
   const selectedRowRef = useRef<HTMLTableRowElement>(null)
 
   const STRATEGY_STORE_MAP: Record<string, string[]> = {
-    '1인': ['소매', '서비스'],
-    '청년': ['소매', '서비스'],
-    '혼자': ['소매', '서비스'],
-    '편의점': ['소매'],
-    '마트': ['소매'],
-    '슈퍼': ['소매'],
-    '가족': ['교육', '의료'],
-    '아이': ['교육', '의료'],
-    '어린이': ['교육'],
-    '학원': ['교육'],
-    '학교': ['교육'],
-    '건강': ['의료', '서비스'],
-    '병원': ['의료'],
-    '약국': ['의료'],
-    '의료': ['의료'],
-    '사무실': ['음식', '서비스'],
-    '오피스': ['음식', '서비스'],
-    '업무': ['음식', '서비스'],
-    '직장': ['음식', '서비스'],
-    '점심': ['음식'],
-    '음식': ['음식'],
-    '카페': ['음식'],
-    '배달': ['음식'],
-    '식당': ['음식'],
+    '1인': ['편의점', '코인세탁'],
+    '청년': ['편의점', '코인세탁', '카페'],
+    '혼자': ['편의점', '코인세탁'],
+    '편의점': ['편의점'],
+    '코인세탁': ['코인세탁'],
+    '마트': ['슈퍼마켓'],
+    '슈퍼': ['슈퍼마켓'],
+    '가족': ['학원', '소아과'],
+    '아이': ['학원', '소아과'],
+    '어린이': ['학원', '소아과'],
+    '학원': ['학원'],
+    '학교': ['학원'],
+    '건강': ['약국', '병원', '헬스장', '필라테스'],
+    '병원': ['병원'],
+    '약국': ['약국'],
+    '의료': ['병원', '약국'],
+    '사무실': ['음식점', '카페'],
+    '오피스': ['음식점', '카페'],
+    '업무': ['음식점', '카페'],
+    '직장': ['음식점', '카페'],
+    '점심': ['음식점'],
+    '음식': ['음식점'],
+    '카페': ['카페'],
+    '배달': ['음식점'],
+    '식당': ['음식점'],
     '숙박': ['숙박'],
     '호텔': ['숙박'],
     '모텔': ['숙박'],
-    '게스트하우스': ['숙박'],
     '주점': ['주점'],
     '술집': ['주점'],
     '호프': ['주점'],
     '부동산': ['부동산'],
     '중개': ['부동산'],
-    '원룸': ['부동산', '서비스'],
-    '미용': ['서비스'],
-    '세탁': ['서비스'],
-    '필라테스': ['서비스', '의료'],
-    '헬스': ['서비스'],
+    '원룸': ['부동산'],
+    '미용': ['미용실'],
+    '세탁': ['세탁소', '코인세탁'],
+    '필라테스': ['필라테스'],
+    '헬스': ['헬스장'],
+    '생활': ['슈퍼마켓', '미용실', '세탁소'],
   }
 
   useEffect(() => {
@@ -335,7 +344,6 @@ export default function MapPage() {
       if (!geoData || !dongs.length || !selectedDong) return []
       
       const generatedStores: Store[] = []
-      const storeTypes = ['음식', '소매', '서비스', '의료', '교육', '숙박', '주점', '부동산']
       const dong = selectedDong
       
       const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
@@ -378,14 +386,22 @@ export default function MapPage() {
       const storeCount = dong.업소수 || 100
       
       const typeWeights: Record<string, number> = {
-        '음식': dong['음식업 비중'] || 20,
+        '음식점': (dong['음식업 비중'] || 20) * 0.7,
+        '카페': (dong['카페 비중'] || 5) + 5,
         '주점': dong['주점 비중'] || 5,
         '숙박': dong['숙박 비중'] || 2,
         '부동산': dong['부동산중개 비중'] || 3,
-        '소매': 15,
-        '서비스': 20,
-        '의료': 10,
-        '교육': 10
+        '편의점': dong['1인지수'] ? dong['1인지수'] * 3 : 5,
+        '코인세탁': dong['1인지수'] ? dong['1인지수'] * 1.5 : 2,
+        '슈퍼마켓': dong['생활지수'] ? dong['생활지수'] * 3 : 5,
+        '미용실': dong['생활지수'] ? dong['생활지수'] * 2 : 4,
+        '세탁소': dong['생활지수'] ? dong['생활지수'] * 1.5 : 3,
+        '학원': dong['가족지수'] ? dong['가족지수'] * 4 : 6,
+        '소아과': dong['가족지수'] ? dong['가족지수'] * 1.5 : 2,
+        '약국': dong['건강지수'] ? dong['건강지수'] * 2 : 4,
+        '병원': dong['건강지수'] ? dong['건강지수'] * 2 : 4,
+        '헬스장': dong['건강지수'] ? dong['건강지수'] * 1.5 : 3,
+        '필라테스': dong['건강지수'] ? dong['건강지수'] * 1 : 2,
       }
       const totalWeight = Object.values(typeWeights).reduce((a, b) => a + b, 0)
       const normalizedWeights = Object.entries(typeWeights).map(([type, weight]) => ({
@@ -710,9 +726,9 @@ export default function MapPage() {
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
             <FlyToHandler bounds={selectedDongBounds} />
-            {visibleStores
+            {selectedStrategy !== null && visibleStores
               .filter(store => {
-                if (selectedStrategy === null || !analysisResult) return true
+                if (!analysisResult) return false true
                 const parsed = parseAnalysisText(analysisResult)
                 const section = parsed.sections[selectedStrategy]
                 if (!section) return true
@@ -725,7 +741,7 @@ export default function MapPage() {
                   key={store.id} 
                   center={[store.lat, store.lng]} 
                   radius={8} 
-                  pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.9, stroke: true, color: '#1f2937', weight: 1, opacity: 0.5 }} 
+                  pathOptions={{ fillColor: STORE_COLORS[store.type] || '#6b7280', fillOpacity: 0.9, stroke: true, color: '#1f2937', weight: 1, opacity: 0.5 }} 
                 />
               ))}
           </MapContainer>
@@ -827,7 +843,7 @@ export default function MapPage() {
                       {section.feature && <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>}
                       {section.strategy && (
                         <div className="mb-2 p-3 bg-blue-50 rounded-lg">
-                          <p className="text-xs font-semibold text-blue-700 mb-1">💡 전략 Tip</p>
+                          <p className="text-xs font-semibold text-blue-700 mb-1">💡 그래서</p>
                           <p className="text-sm leading-relaxed text-gray-700">{section.strategy}</p>
                         </div>
                       )}
@@ -851,17 +867,26 @@ export default function MapPage() {
                     </ToggleSection>
                   ))}
                   
-                  <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-                    <p className="text-xs font-semibold text-gray-600 mb-2">업종 범례 (지도)</p>
-                    <div className="flex flex-wrap gap-3">
-                      {Object.entries(STORE_COLORS).map(([type, color]) => (
-                        <div key={type} className="flex items-center gap-1.5">
-                          <span className="w-3 h-3 rounded-full border border-white shadow-sm" style={{ backgroundColor: color }}></span>
-                          <span className="text-xs text-gray-600">{type}</span>
+                  {selectedStrategy !== null && (() => {
+                    const parsed = parseAnalysisText(analysisResult)
+                    const section = parsed.sections[selectedStrategy]
+                    if (!section) return null
+                    const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
+                    const allowedTypes = getStoreTypesForStrategy(strategyText)
+                    return (
+                      <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                        <p className="text-xs font-semibold text-gray-600 mb-2">지도에 표시된 업종</p>
+                        <div className="flex flex-wrap gap-3">
+                          {allowedTypes.map(type => (
+                            <div key={type} className="flex items-center gap-1.5">
+                              <span className="w-3 h-3 rounded-full border border-gray-300" style={{ backgroundColor: STORE_COLORS[type] || '#6b7280' }}></span>
+                              <span className="text-xs text-gray-600">{type}</span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                  </div>
+                      </div>
+                    )
+                  })()}
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
