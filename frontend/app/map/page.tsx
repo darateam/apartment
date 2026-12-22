@@ -651,7 +651,7 @@ export default function MapPage() {
                 <Circle 
                   key={store.id} 
                   center={[store.lat, store.lng]} 
-                  radius={12} 
+                  radius={8} 
                   pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.8, stroke: false }} 
                 />
               ))}
