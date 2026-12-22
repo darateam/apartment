@@ -758,6 +758,22 @@ export default function MapPage() {
                         </div>
                       )}
                       {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
+                      {(() => {
+                        const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
+                        const types = getStoreTypesForStrategy(strategyText)
+                        if (types.length === 5) return null
+                        return (
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] text-gray-400">관련 업종:</span>
+                            {types.map(type => (
+                              <span key={type} className="flex items-center gap-1">
+                                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: STORE_COLORS[type] }}></span>
+                                <span className="text-[10px] text-gray-500">{type}</span>
+                              </span>
+                            ))}
+                          </div>
+                        )
+                      })()}
                     </ToggleSection>
                   ))}
                   
