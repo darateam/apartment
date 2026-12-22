@@ -634,7 +634,7 @@ export default function MapPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '380px' }}>
+        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '450px' }}>
           <MapContainer center={[37.5665, 126.9780]} zoom={11} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {filteredGeoData && (
