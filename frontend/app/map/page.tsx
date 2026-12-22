@@ -218,10 +218,38 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
   })
   if (currentSection) sections.push(currentSection)
   
-  // 파싱 실패 시 원본 텍스트를 그대로 사용
+  // 파싱 실패 시: 번호 패턴으로 직접 분할 시도
   if (!oneLiner && sections.length === 0 && text.trim()) {
+    const numberPattern = /(\d+)\.\s+([^\n]+)/g
+    let match
+    const foundSections: { title: string, feature?: string }[] = []
+    let lastMatchEnd = 0
+    const matches: { index: number, end: number, title: string }[] = []
+    
+    while ((match = numberPattern.exec(text)) !== null) {
+      matches.push({ index: match.index, end: match.index + match[0].length, title: match[0].trim() })
+    }
+    
+    for (let i = 0; i < matches.length; i++) {
+      const current = matches[i]
+      const next = matches[i + 1]
+      const contentEnd = next ? next.index : text.length
+      const content = text.slice(current.end, contentEnd).trim()
+      foundSections.push({ title: current.title, feature: content || undefined })
+    }
+    
+    if (foundSections.length > 0) {
+      const firstLine = foundSections[0]?.title.replace(/^\d+\.\s*/, '') || ''
+      return { 
+        oneLiner: firstLine, 
+        sections: foundSections, 
+        summary 
+      }
+    }
+    
+    // 완전 실패 시 전체 텍스트를 하나의 섹션으로
     return { 
-      oneLiner: text.split('\n')[0] || '', 
+      oneLiner: text.split('\n')[0]?.substring(0, 100) || '', 
       sections: [{ title: '분석 결과', feature: text }], 
       summary 
     }
@@ -712,9 +740,9 @@ export default function MapPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-110px)] gap-3">
+    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-110px)] gap-3">
       {/* 왼쪽: 지도 + 표 */}
-      <div className="w-[55%] flex flex-col space-y-2">
+      <div className="w-full lg:w-[55%] flex flex-col space-y-2">
         <div className="bg-white rounded-lg shadow p-1.5">
           <div className="flex flex-wrap gap-1.5 items-center">
             <span className="text-xs text-gray-500">필터:</span>
@@ -801,7 +829,7 @@ export default function MapPage() {
       </div>
 
       {/* 오른쪽: 분석 결과 */}
-      <div className="flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden">
+      <div className="w-full lg:flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden min-h-[400px] lg:min-h-0">
         {selectedDong ? (
           <>
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700">
