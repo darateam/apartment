@@ -131,7 +131,12 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
       {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#3b82f6" />)}
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
-        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '12px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
+        return (
+          <g key={i}>
+            <text x={lp.x} y={lp.y - 6} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '11px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
+            <text x={lp.x} y={lp.y + 7} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px', fontWeight: 600 }} className="fill-blue-600">{values[i].toFixed(2)}</text>
+          </g>
+        )
       })}
     </svg>
   )
