@@ -965,29 +965,39 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 차트 | 지수표 */}
+              {/* 차트 | 설명 */}
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0">
                   <RadarChart dong={selectedDong} size={110} />
                 </div>
-                <div className="text-[11px]">
-                  <p className="font-semibold text-gray-600 border-b pb-1 mb-1">지수</p>
-                  <p className="py-0.5">가족지수 <span className="text-blue-600 font-semibold">{selectedDong.가족지수?.toFixed(2)}</span></p>
-                  <p className="py-0.5">생활지수 <span className="text-blue-600 font-semibold">{selectedDong.생활지수?.toFixed(2)}</span></p>
-                  <p className="py-0.5">1인지수 <span className="text-blue-600 font-semibold">{selectedDong['1인지수']?.toFixed(2)}</span></p>
-                  <p className="py-0.5">오피스지수 <span className="text-blue-600 font-semibold">{selectedDong.오피스지수?.toFixed(2)}</span></p>
-                  <p className="py-0.5">건강지수 <span className="text-blue-600 font-semibold">{selectedDong.건강지수?.toFixed(2)}</span></p>
-                  <p className="text-[9px] text-gray-400 mt-1">1=서울평균</p>
+                <ul className="text-[10px] text-gray-700 space-y-0.5 list-disc list-inside flex-1">
+                  <li>가족지수 : 아이 키우는 집이 많은 동네 (학원·소아과·태권도·유아용품 가게 등)</li>
+                  <li>생활지수 : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실·반찬·정육·청과)</li>
+                  <li>1인지수 : 혼자 사는 학생·청년이 많은 동네 (고시원·빨래방·편의점·스터디카페)</li>
+                  <li>오피스지수 : 직장인이 낮에 머무는 업무지구 (컨설팅·광고·디자인·법무·세무 사무실 등)</li>
+                  <li>건강지수 : 운동·건강에 돈 쓰는 동네 (필라테스·헬스장·약국·건강식품·체형관리)</li>
+                </ul>
+              </div>
+              {/* 지수 현황 */}
+              <div className="mt-3 p-2 bg-white rounded border">
+                <p className="text-[10px] font-semibold text-gray-600 mb-1">📊 지수 현황 (서울 평균=1)</p>
+                <div className="grid grid-cols-5 gap-1 text-center text-xs">
+                  {[
+                    { label: '가족', value: selectedDong.가족지수 },
+                    { label: '생활', value: selectedDong.생활지수 },
+                    { label: '1인', value: selectedDong['1인지수'] },
+                    { label: '오피스', value: selectedDong.오피스지수 },
+                    { label: '건강', value: selectedDong.건강지수 }
+                  ].map(item => (
+                    <div key={item.label}>
+                      <div className="text-gray-500 text-[10px]">{item.label}</div>
+                      <div className={`font-bold ${item.value && item.value >= 1.5 ? 'text-blue-600' : item.value && item.value <= 0.5 ? 'text-red-500' : 'text-gray-800'}`}>
+                        {item.value?.toFixed(2) || '-'}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-              {/* 설명 불릿 */}
-              <ul className="mt-3 text-[10px] text-gray-700 space-y-0.5 list-disc list-inside">
-                <li>가족지수 : 아이 키우는 집이 많은 동네 (학원·소아과·태권도·유아용품 가게 등)</li>
-                <li>생활지수 : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실·반찬·정육·청과)</li>
-                <li>1인지수 : 혼자 사는 학생·청년이 많은 동네 (고시원·빨래방·편의점·스터디카페)</li>
-                <li>오피스지수 : 직장인이 낮에 머무는 업무지구 (컨설팅·광고·디자인·법무·세무 사무실 등)</li>
-                <li>건강지수 : 운동·건강에 돈 쓰는 동네 (필라테스·헬스장·약국·건강식품·체형관리)</li>
-              </ul>
               {/* 한줄평 */}
               {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                 <p className="mt-3 text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
