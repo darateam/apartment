@@ -28,7 +28,10 @@ const STORE_COLORS: Record<string, string> = {
   '소매': '#3b82f6', 
   '서비스': '#10b981',
   '의료': '#8b5cf6',
-  '교육': '#f59e0b'
+  '교육': '#f59e0b',
+  '숙박': '#ec4899',
+  '주점': '#f97316',
+  '부동산': '#6366f1'
 }
 
 interface Store {
@@ -259,19 +262,40 @@ export default function MapPage() {
     '청년': ['소매', '서비스'],
     '혼자': ['소매', '서비스'],
     '편의점': ['소매'],
+    '마트': ['소매'],
+    '슈퍼': ['소매'],
     '가족': ['교육', '의료'],
     '아이': ['교육', '의료'],
     '어린이': ['교육'],
     '학원': ['교육'],
+    '학교': ['교육'],
     '건강': ['의료', '서비스'],
     '병원': ['의료'],
     '약국': ['의료'],
+    '의료': ['의료'],
     '사무실': ['음식', '서비스'],
     '오피스': ['음식', '서비스'],
+    '업무': ['음식', '서비스'],
+    '직장': ['음식', '서비스'],
     '점심': ['음식'],
     '음식': ['음식'],
     '카페': ['음식'],
     '배달': ['음식'],
+    '식당': ['음식'],
+    '숙박': ['숙박'],
+    '호텔': ['숙박'],
+    '모텔': ['숙박'],
+    '게스트하우스': ['숙박'],
+    '주점': ['주점'],
+    '술집': ['주점'],
+    '호프': ['주점'],
+    '부동산': ['부동산'],
+    '중개': ['부동산'],
+    '원룸': ['부동산', '서비스'],
+    '미용': ['서비스'],
+    '세탁': ['서비스'],
+    '필라테스': ['서비스', '의료'],
+    '헬스': ['서비스'],
   }
 
   useEffect(() => {
@@ -311,7 +335,7 @@ export default function MapPage() {
       if (!geoData || !dongs.length || !selectedDong) return []
       
       const generatedStores: Store[] = []
-      const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
+      const storeTypes = ['음식', '소매', '서비스', '의료', '교육', '숙박', '주점', '부동산']
       const dong = selectedDong
       
       const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
@@ -352,6 +376,33 @@ export default function MapPage() {
       }
       
       const storeCount = dong.업소수 || 100
+      
+      const typeWeights: Record<string, number> = {
+        '음식': dong['음식업 비중'] || 20,
+        '주점': dong['주점 비중'] || 5,
+        '숙박': dong['숙박 비중'] || 2,
+        '부동산': dong['부동산중개 비중'] || 3,
+        '소매': 15,
+        '서비스': 20,
+        '의료': 10,
+        '교육': 10
+      }
+      const totalWeight = Object.values(typeWeights).reduce((a, b) => a + b, 0)
+      const normalizedWeights = Object.entries(typeWeights).map(([type, weight]) => ({
+        type,
+        threshold: weight / totalWeight
+      }))
+      
+      const getRandomType = () => {
+        const r = Math.random()
+        let cumulative = 0
+        for (const { type, threshold } of normalizedWeights) {
+          cumulative += threshold
+          if (r < cumulative) return type
+        }
+        return '서비스'
+      }
+      
       let generated = 0
       let attempts = 0
       while (generated < storeCount && attempts < storeCount * 3) {
@@ -363,7 +414,7 @@ export default function MapPage() {
             id: `${dong.행정동코드}-${generated}`,
             lat, lng,
             dongCode: dong.행정동코드,
-            type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
+            type: getRandomType()
           })
           generated++
         }
