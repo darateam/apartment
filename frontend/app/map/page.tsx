@@ -666,7 +666,7 @@ export default function MapPage() {
         {/* 행정동 표 */}
         <div className="bg-white rounded-lg shadow flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-2 border-b">
-            <h3 className="font-semibold text-sm">행정동</h3>
+            <h3 className="font-semibold text-sm">검색</h3>
             <input 
               type="text" 
               placeholder="동 또는 아파트명 검색 (Enter)" 
@@ -729,13 +729,9 @@ export default function MapPage() {
                 <div className="flex-1 pt-2">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {getDongFeatures(selectedDong).map((f, i) => (
-                        <li key={i} className="text-sm text-gray-600">{f}</li>
-                      ))}
-                    </ul>
-                  )}
+                  ) : analysisLoading ? (
+                    <p className="text-sm text-gray-400">분석 중...</p>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -757,7 +753,7 @@ export default function MapPage() {
                     >
                       {section.feature && <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>}
                       {section.strategy && (
-                        <div className="mb-2 p-3 bg-blue-50 border-l-4 border-blue-400 rounded-r">
+                        <div className="mb-2 p-3 bg-blue-50 rounded-lg">
                           <p className="text-xs font-semibold text-blue-700 mb-1">💡 전략 Tip</p>
                           <p className="text-sm leading-relaxed text-gray-700">{section.strategy}</p>
                         </div>
