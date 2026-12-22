@@ -481,10 +481,11 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { dong, forceRefresh } = body
-    const dongCode = dong?.행정동코드
+    const dongCode = dong?.행정동코드 || dong?.['행정동코드']
     
     if (!dongCode) {
-      return NextResponse.json({ error: '행정동코드가 없습니다' }, { status: 400 })
+      console.error('행정동코드 없음:', JSON.stringify(body))
+      return NextResponse.json({ error: '행정동코드가 없습니다', receivedBody: body }, { status: 400 })
     }
     
     if (!forceRefresh && explanationCache[dongCode]) {
