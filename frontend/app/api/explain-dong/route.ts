@@ -28,11 +28,11 @@ const SYSTEM_PROMPT = `당신은 HY(에치와이, 한국야쿠르트)의 지역 
 **확인할 것**: 사내 데이터로 검증할 항목 2~3개`
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  const apiKey = process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY
   
   if (!apiKey) {
     return NextResponse.json(
-      { error: 'ANTHROPIC_API_KEY가 설정되지 않았습니다' },
+      { error: 'API 키가 설정되지 않았습니다 (ANTHROPIC_API_KEY 또는 CLAUDE_API_KEY)' },
       { status: 500 }
     )
   }
