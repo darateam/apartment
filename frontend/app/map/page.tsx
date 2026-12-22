@@ -447,7 +447,7 @@ export default function MapPage() {
     }
   }, [geoData, dongMap, selectedCluster])
 
-  useEffect(() => { setMapKey(prev => prev + 1) }, [selectedCluster, filteredGeoData])
+  useEffect(() => { setMapKey(prev => prev + 1) }, [selectedCluster, filteredGeoData, zoomLevel])
 
   const handleDongClick = async (dong: Dong) => {
     setSelectedDong(dong)
@@ -570,12 +570,14 @@ export default function MapPage() {
   
   const getStyle = (feature: GeoJSONFeature) => {
     const dong = dongMap.get(feature.properties.temp)
+    const isZoomedIn = zoomLevel >= 14
     if (!dong) {
-      return { fillColor: '#d1d5db', weight: 1, opacity: 1, color: '#fff', fillOpacity: 0.3 }
+      return { fillColor: '#d1d5db', weight: 1, opacity: 1, color: '#fff', fillOpacity: isZoomedIn ? 0 : 0.3 }
     }
     const color = CLUSTER_COLORS[dong.대표특징] || '#607D8B'
     const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
-    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: isSelected ? 0.65 : 0.5 }
+    const baseFillOpacity = isZoomedIn ? 0 : (isSelected ? 0.65 : 0.5)
+    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: baseFillOpacity }
   }
 
   const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
@@ -583,10 +585,13 @@ export default function MapPage() {
     if (dong) {
       ;(layer as L.Path).on({
         click: () => handleDongClick(dong),
-        mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.7 }),
+        mouseover: (e: L.LeafletMouseEvent) => {
+          if (zoomLevel < 14) (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.7 })
+        },
         mouseout: (e: L.LeafletMouseEvent) => {
           const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
-          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.65 : 0.5 })
+          const isZoomedIn = zoomLevel >= 14
+          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isZoomedIn ? 0 : (isSelected ? 0.65 : 0.5) })
         }
       })
     }
