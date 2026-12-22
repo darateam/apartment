@@ -86,7 +86,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
   const radius = size * 0.38
   
-  const labels = ['가족', '생활', '1인', '오피스', '건강']
+  const labels = ['가족지수', '생활지수', '1인지수', '오피스지수', '건강지수']
   const values = [
     dong.가족지수 || 0, dong.생활지수 || 0, dong['1인지수'] || 0,
     dong.오피스지수 || 0, dong.건강지수 || 0
@@ -964,8 +964,13 @@ export default function MapPage() {
             </div>
 
             <div className="p-4 border-b bg-gray-50">
-              <div className="flex items-center justify-center mb-3">
+              <div className="flex items-center justify-center mb-2">
                 <RadarChart dong={selectedDong} size={160} />
+              </div>
+              {/* 지수 설명 콜아웃 */}
+              <div className="text-[10px] text-gray-500 mb-3 p-2 bg-white rounded border space-y-0.5">
+                <p><strong className="text-orange-600">가족</strong>=학원·소아과 <strong className="text-green-600">생활</strong>=슈퍼·세탁소 <strong className="text-cyan-600">1인</strong>=고시원·편의점</p>
+                <p><strong className="text-blue-600">오피스</strong>=사무실 <strong className="text-red-600">건강</strong>=헬스·필라테스 | 1=서울평균, 2=2배 집중</p>
               </div>
               {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                 <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>

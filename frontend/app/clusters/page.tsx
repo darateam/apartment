@@ -46,7 +46,7 @@ const CLUSTER_STRATEGY: Record<string, string[]> = {
 }
 
 function BarChart({ cluster }: { cluster: Cluster }) {
-  const labels = ['가족', '생활', '1인', '오피스', '건강']
+  const labels = ['가족지수', '생활지수', '1인지수', '오피스지수', '건강지수']
   const idx = cluster.median_index as Record<string, number> | undefined
   const values = idx ? [
     idx['가족지수'] || 0, idx['생활지수'] || 0, idx['1인지수'] || 0,
@@ -341,33 +341,91 @@ export default function ClustersPage() {
             <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-sm flex items-center justify-center">1</span>
             지수 계산 과정
           </h3>
-          <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 space-y-2">
-            <p><strong>데이터:</strong> 소상공인시장진흥공단 상가(상권)정보 약 55만 건 (서울시 전체)</p>
-            <p><strong>집계 단위:</strong> 행정동 (424개)</p>
-            <p><strong>업종 분류:</strong> 세부업종을 5개 소비자 유형으로 그룹화</p>
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mt-3">
-              <div className="bg-white p-2 rounded border">
-                <div className="font-semibold text-orange-600">가족지수</div>
-                <div className="text-xs text-gray-500">학원, 소아과, 키즈카페, 문구점 등</div>
-              </div>
-              <div className="bg-white p-2 rounded border">
-                <div className="font-semibold text-green-600">생활지수</div>
-                <div className="text-xs text-gray-500">슈퍼, 미용실, 세탁소, 철물점 등</div>
-              </div>
-              <div className="bg-white p-2 rounded border">
-                <div className="font-semibold text-cyan-600">1인지수</div>
-                <div className="text-xs text-gray-500">편의점, 코인세탁, 원룸중개 등</div>
-              </div>
-              <div className="bg-white p-2 rounded border">
-                <div className="font-semibold text-blue-600">오피스지수</div>
-                <div className="text-xs text-gray-500">사무실, 복사점, 커피전문점 등</div>
-              </div>
-              <div className="bg-white p-2 rounded border">
-                <div className="font-semibold text-red-600">건강지수</div>
-                <div className="text-xs text-gray-500">약국, 병원, 헬스장, 필라테스 등</div>
-              </div>
+          <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 space-y-4">
+            <div>
+              <p><strong>데이터:</strong> 소상공인시장진흥공단 상가(상권)정보 약 55만 건 (서울시 전체)</p>
+              <p><strong>집계 단위:</strong> 행정동 (424개)</p>
+              <p><strong>계산 방식:</strong> 각 동의 업종별 비중을 서울 평균으로 나누어 지수화</p>
+              <p className="text-xs text-gray-500 mt-2">※ 지수 1 = 서울 평균, 2 = 해당 업종이 서울 평균의 2배 몰려 있음. 사람 수가 아니라 그 사람들이 이용하는 가게를 센 것입니다.</p>
             </div>
-            <p className="mt-3"><strong>계산 방식:</strong> 각 동의 업종별 비중을 서울 평균으로 나누어 지수화 (평균=1)</p>
+            
+            {/* 지수 정의 테이블 */}
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse bg-white rounded-lg overflow-hidden">
+                <thead className="bg-gray-100">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-semibold">지수</th>
+                    <th className="px-3 py-2 text-left font-semibold">대표 업종</th>
+                    <th className="px-3 py-2 text-left font-semibold">의미</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-orange-600">가족지수</td>
+                    <td className="px-3 py-2 text-xs">학원·소아과·태권도·유아용품 가게</td>
+                    <td className="px-3 py-2 text-xs">아이 키우는 집이 많은 동네</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-green-600">생활지수</td>
+                    <td className="px-3 py-2 text-xs">슈퍼·세탁소·미용실·반찬·정육·청과</td>
+                    <td className="px-3 py-2 text-xs">오래 살며 동네에서 장 보는 주거지</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-cyan-600">1인지수</td>
+                    <td className="px-3 py-2 text-xs">고시원·빨래방·편의점·스터디카페</td>
+                    <td className="px-3 py-2 text-xs">혼자 사는 학생·청년이 많은 동네</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-blue-600">오피스지수</td>
+                    <td className="px-3 py-2 text-xs">컨설팅·광고·디자인·법무·세무 사무실</td>
+                    <td className="px-3 py-2 text-xs">직장인이 낮에 머무는 업무지구</td>
+                  </tr>
+                  <tr>
+                    <td className="px-3 py-2 font-semibold text-red-600">건강지수</td>
+                    <td className="px-3 py-2 text-xs">필라테스·헬스장·약국·건강식품·체형관리</td>
+                    <td className="px-3 py-2 text-xs">운동·건강에 돈 쓰는 동네</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            
+            {/* 세부 업종 목록 */}
+            <details className="bg-white rounded-lg border">
+              <summary className="px-4 py-2 cursor-pointer font-semibold text-gray-700 hover:bg-gray-50">📋 각 지수에 포함된 세부 업종 (클릭하여 펼치기)</summary>
+              <div className="px-4 py-3 text-xs space-y-3 border-t">
+                <div>
+                  <span className="font-semibold text-orange-600">가족지수 (7개):</span>
+                  <span className="text-gray-600 ml-1">입시·교과학원, 미술학원, 음악학원, 태권도/무술학원, 내과/소아과 의원, 유아용 의류 소매업, 장난감 소매업</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-green-600">생활지수 (6개):</span>
+                  <span className="text-gray-600 ml-1">슈퍼마켓, 세탁소, 미용실, 반찬/식료품 소매업, 정육점, 채소/과일 소매업</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-cyan-600">1인지수 (4개):</span>
+                  <span className="text-gray-600 ml-1">기숙사/고시원, 셀프 빨래방, 편의점, 독서실/스터디 카페</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-red-600">건강지수 (5개):</span>
+                  <span className="text-gray-600 ml-1">요가/필라테스 학원, 헬스장, 건강보조식품 소매업, 약국, 체형/비만 관리</span>
+                </div>
+                <div>
+                  <span className="font-semibold text-blue-600">오피스지수 (29개):</span>
+                  <span className="text-gray-600 ml-1">&apos;과학·기술&apos; 대분류 전체(동물병원 제외) - 경영 컨설팅업, 세무사, 변호사, 법무사, 행정사, 공인회계사, 변리사, 공인노무사, 광고 대행업, 시각 디자인업, 인테리어 디자인업, 제품 디자인업, 건축 설계, 엔지니어링 서비스업 등</span>
+                </div>
+              </div>
+            </details>
+            
+            {/* 주의사항 */}
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+              <h4 className="font-semibold text-yellow-800 mb-2">⚠️ 알고 쓰셔야 할 점</h4>
+              <ul className="text-xs text-yellow-700 space-y-1">
+                <li>• <strong>내과/소아과 의원:</strong> 데이터에서 내과와 소아과가 한 업종으로 묶여 있어, 어른이 다니는 내과도 가족지수에 포함됩니다.</li>
+                <li>• <strong>편의점:</strong> 1인 가구만 쓰는 곳이 아니지만, 혼자 사는 사람이 많은 동네에 더 몰려 있어서 1인지수에 넣었습니다.</li>
+                <li>• <strong>스터디카페:</strong> 학원가에도 많아서, 대치동 같은 학원가의 1인지수가 높게 나오는 원인이 됩니다.</li>
+                <li>• <strong>오피스지수:</strong> 사진촬영업이나 명함·간판 제작처럼 동네 가게에 가까운 업종도 포함됩니다(대분류를 통째로 넣었기 때문).</li>
+              </ul>
+            </div>
           </div>
         </div>
 
