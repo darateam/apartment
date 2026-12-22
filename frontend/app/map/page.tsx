@@ -84,9 +84,9 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.36
+  const radius = size * 0.32
   
-  const labels = ['가족지수', '생활지수', '1인지수', '오피스지수', '건강지수']
+  const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
     dong.가족지수 || 0, dong.생활지수 || 0, dong['1인지수'] || 0,
     dong.오피스지수 || 0, dong.건강지수 || 0
@@ -966,34 +966,33 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 1. 레이더차트 | 카테고리설명 */}
+              {/* 차트 3 : 지수 2 : 설명 5 */}
               <div className="flex items-start gap-2">
                 <div className="w-[30%] flex-shrink-0 flex justify-center">
-                  <RadarChart dong={selectedDong} size={120} />
+                  <RadarChart dong={selectedDong} size={110} />
                 </div>
-                <div className="w-[70%] text-[10px] text-gray-600 space-y-0.5 pt-1">
-                  <p><span className="font-semibold text-orange-600">가족지수</span> 아이 키우는 동네</p>
-                  <p><span className="font-semibold text-green-600">생활지수</span> 장 보는 주거지</p>
-                  <p><span className="font-semibold text-cyan-600">1인지수</span> 학생·청년 동네</p>
-                  <p><span className="font-semibold text-indigo-600">오피스지수</span> 직장인 업무지구</p>
-                  <p><span className="font-semibold text-red-600">건강지수</span> 운동에 돈 쓰는 동네</p>
+                <div className="w-[20%] text-[10px] space-y-0.5 pt-1">
+                  <p><span className="text-orange-600">가족</span> <span className="font-semibold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span></p>
+                  <p><span className="text-green-600">생활</span> <span className="font-semibold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span></p>
+                  <p><span className="text-cyan-600">1인</span> <span className="font-semibold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span></p>
+                  <p><span className="text-indigo-600">오피스</span> <span className="font-semibold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span></p>
+                  <p><span className="text-red-600">건강</span> <span className="font-semibold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span></p>
+                  <p className="text-gray-400 text-[9px]">1=평균</p>
+                </div>
+                <div className="w-[50%] text-[10px] text-gray-600 space-y-0.5 pt-1">
+                  <p><span className="font-semibold text-orange-600">가족 지수</span> 아이 키우는 동네</p>
+                  <p><span className="font-semibold text-green-600">생활 지수</span> 장 보는 주거지</p>
+                  <p><span className="font-semibold text-cyan-600">1인 지수</span> 학생·청년 동네</p>
+                  <p><span className="font-semibold text-indigo-600">오피스 지수</span> 직장인 업무지구</p>
+                  <p><span className="font-semibold text-red-600">건강 지수</span> 운동에 돈 쓰는 동네</p>
                 </div>
               </div>
-              {/* 2. 한줄평 */}
+              {/* 한줄평 */}
               {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                 <p className="mt-2 text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
               ) : analysisLoading ? (
                 <p className="mt-2 text-sm text-gray-400">AI 요약 중...</p>
               ) : null}
-              {/* 3. 지수 */}
-              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
-                <span><span className="text-orange-600">가족</span> <span className="font-semibold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span></span>
-                <span><span className="text-green-600">생활</span> <span className="font-semibold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span></span>
-                <span><span className="text-cyan-600">1인</span> <span className="font-semibold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span></span>
-                <span><span className="text-indigo-600">오피스</span> <span className="font-semibold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span></span>
-                <span><span className="text-red-600">건강</span> <span className="font-semibold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span></span>
-                <span className="text-gray-400">(1=서울평균)</span>
-              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-2">
@@ -1004,28 +1003,6 @@ export default function MapPage() {
                 </div>
               ) : analysisResult ? (
                 <div>
-                  {/* 동 지수 요약 */}
-                  <div className="mb-4 p-3 bg-gray-50 rounded-lg">
-                    <h4 className="text-xs font-semibold text-gray-600 mb-2">📊 지수 현황 (서울 평균=1)</h4>
-                    <div className="grid grid-cols-5 gap-1 text-center text-xs">
-                      {[
-                        { label: '가족', value: selectedDong.가족지수 },
-                        { label: '생활', value: selectedDong.생활지수 },
-                        { label: '1인', value: selectedDong['1인지수'] },
-                        { label: '오피스', value: selectedDong.오피스지수 },
-                        { label: '건강', value: selectedDong.건강지수 }
-                      ].map(item => (
-                        <div key={item.label} className="p-1">
-                          <div className="text-gray-500">{item.label}</div>
-                          <div className={`font-bold ${item.value >= 1.5 ? 'text-blue-600' : item.value <= 0.5 ? 'text-red-500' : 'text-gray-800'}`}>
-                            {item.value?.toFixed(2) || '-'}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="text-[10px] text-gray-400 mt-1">대표특징: {selectedDong.대표특징} / 보조특징: {selectedDong.보조특징}</p>
-                  </div>
-
                   {/* 분석 섹션들 */}
                   {parseAnalysisText(analysisResult).sections.map((section, i) => (
                     <ToggleSection 
