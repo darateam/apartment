@@ -95,9 +95,11 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const angleStep = (2 * Math.PI) / 5
   const startAngle = -Math.PI / 2
   
-  const getPoint = (index: number, value: number) => {
+  const gridMax = Math.max(maxValue, 3)
+  
+  const getGridPoint = (index: number, value: number) => {
     const angle = startAngle + index * angleStep
-    const r = (value / maxValue) * radius
+    const r = (value / gridMax) * radius
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -107,23 +109,10 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
-  const getDataPoint = (index: number, value: number) => {
-    const angle = startAngle + index * angleStep
-    const r = (value / gridMax) * radius
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const dataPoints = values.map((v, i) => getDataPoint(i, v))
+  const dataPoints = values.map((v, i) => getGridPoint(i, v))
   const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
   const baselinePoints = Array.from({ length: 5 }, (_, i) => getGridPoint(i, 1))
   const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-  
-  const gridMax = Math.max(maxValue, 3)
-  const getGridPoint = (index: number, value: number) => {
-    const angle = startAngle + index * angleStep
-    const r = (value / gridMax) * radius
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
   
   return (
     <svg width={size} height={size}>
