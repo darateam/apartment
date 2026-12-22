@@ -55,11 +55,10 @@ let clustersData: ClusterData[] | null = null
 let dongDetailsData: Record<string, DongDetails> | null = null
 
 async function loadData() {
-  const frontendData = path.join(process.cwd(), 'data')
-  const backendData = path.join(process.cwd(), '..', 'backend', 'data')
+  const dataDir = path.join(process.cwd(), 'data')
   
   if (!dongsData) {
-    const dongsPath = path.join(frontendData, 'dongs.json')
+    const dongsPath = path.join(dataDir, 'dongs.json')
     try {
       dongsData = JSON.parse(await fs.readFile(dongsPath, 'utf-8'))
     } catch (e) {
@@ -68,7 +67,7 @@ async function loadData() {
   }
   
   if (!clustersData) {
-    const clustersPath = path.join(frontendData, 'clusters.json')
+    const clustersPath = path.join(dataDir, 'clusters.json')
     try {
       clustersData = JSON.parse(await fs.readFile(clustersPath, 'utf-8'))
     } catch (e) {
@@ -77,7 +76,7 @@ async function loadData() {
   }
   
   if (!dongDetailsData) {
-    const detailsPath = path.join(backendData, 'dong_details.json')
+    const detailsPath = path.join(dataDir, 'dong_details.json')
     try {
       dongDetailsData = JSON.parse(await fs.readFile(detailsPath, 'utf-8'))
     } catch (e) {
@@ -85,7 +84,8 @@ async function loadData() {
         `dong_details.json 로드 실패: ${detailsPath}\n` +
         `원본 CSV를 다운로드하고 build_dong_details.py를 실행하세요:\n` +
         `  cd backend/scripts\n` +
-        `  python build_dong_details.py <원본csv>`
+        `  python build_dong_details.py <원본csv>\n` +
+        `그 다음 frontend/data로 복사하세요.`
       )
     }
   }
