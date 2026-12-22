@@ -132,7 +132,7 @@ function getDongSummary(
 }
 
 function getDongCategories(details: Record<string, DongDetails>, dongCode: string, sigungu?: string, dong?: string, topN = 15) {
-  let d = details[dongCode]
+  let d: DongDetails | undefined = details[dongCode]
   if (!d && sigungu && dong) {
     d = findDetailsByName(details, sigungu, dong)
   }
@@ -147,7 +147,7 @@ function getDongCategories(details: Record<string, DongDetails>, dongCode: strin
 }
 
 function getDongBuildings(details: Record<string, DongDetails>, dongCode: string, sigungu?: string, dong?: string, topN = 8) {
-  let d = details[dongCode]
+  let d: DongDetails | undefined = details[dongCode]
   if (!d && sigungu && dong) {
     d = findDetailsByName(details, sigungu, dong)
   }
@@ -169,7 +169,7 @@ function getNeighborDongs(
   dong?: string,
   n = 5
 ) {
-  let d = details[dongCode]
+  let d: DongDetails | undefined = details[dongCode]
   if (!d && sigungu && dong) {
     d = findDetailsByName(details, sigungu, dong)
   }
