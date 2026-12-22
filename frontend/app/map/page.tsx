@@ -45,9 +45,9 @@ interface ChatMessage {
 }
 
 function RadarChart({ dong }: { dong: Dong }) {
-  const size = 160
+  const size = 130
   const center = size / 2
-  const radius = 60
+  const radius = 45
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -157,6 +157,7 @@ export default function MapPage() {
   const [inputMessage, setInputMessage] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
+  const [searchTerm, setSearchTerm] = useState('')
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -384,7 +385,7 @@ export default function MapPage() {
           </div>
         </div>
 
-        <div className="flex-1 bg-white rounded-lg shadow overflow-hidden">
+        <div className="bg-white rounded-lg shadow overflow-hidden" style={{ height: '400px' }}>
           <MapContainer
             center={[37.5665, 126.9780]}
             zoom={11}
@@ -405,30 +406,63 @@ export default function MapPage() {
           </MapContainer>
         </div>
 
-        {/* 동 목록 */}
-        <div className="bg-white rounded-lg shadow p-3 max-h-48 overflow-y-auto">
-          <h3 className="font-semibold mb-2 text-sm">행정동 목록 ({filteredDongs.length}개)</h3>
-          <div className="flex flex-wrap gap-1">
-            {filteredDongs.slice(0, 50).map(dong => (
-              <button
-                key={dong.행정동코드}
-                onClick={() => handleDongClick(dong)}
-                className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${
-                  selectedDong?.행정동코드 === dong.행정동코드 
-                    ? 'bg-blue-600 text-white' 
-                    : 'bg-gray-100 hover:bg-gray-200'
-                }`}
-              >
-                <span 
-                  className="w-2 h-2 rounded-full"
-                  style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] }}
-                />
-                {dong.행정동}
-              </button>
-            ))}
-            {filteredDongs.length > 50 && (
-              <span className="text-xs text-gray-500 px-2 py-1">+{filteredDongs.length - 50}개 더</span>
-            )}
+        {/* 행정동 표 */}
+        <div className="bg-white rounded-lg shadow flex flex-col" style={{ height: '280px' }}>
+          <div className="flex items-center gap-2 p-2 border-b">
+            <h3 className="font-semibold text-sm">행정동 표</h3>
+            <input
+              type="text"
+              placeholder="검색..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="flex-1 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-blue-500"
+            />
+            <span className="text-xs text-gray-500">{filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).length}개</span>
+            <a href="/api/export/sample" download className="px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600">CSV</a>
+          </div>
+          <div className="flex-1 overflow-auto">
+            <table className="min-w-full text-xs">
+              <thead className="bg-gray-50 sticky top-0">
+                <tr>
+                  <th className="px-2 py-1.5 text-left font-medium text-gray-500">시군구</th>
+                  <th className="px-2 py-1.5 text-left font-medium text-gray-500">행정동</th>
+                  <th className="px-2 py-1.5 text-left font-medium text-gray-500">대표특징</th>
+                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">업소수</th>
+                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">가족</th>
+                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">생활</th>
+                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">1인</th>
+                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">오피스</th>
+                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">건강</th>
+                  <th className="px-2 py-1.5 text-center font-medium text-gray-500">분석</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).map(dong => (
+                  <tr 
+                    key={dong.행정동코드} 
+                    className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`}
+                    onClick={() => handleDongClick(dong)}
+                  >
+                    <td className="px-2 py-1.5">{dong.시군구}</td>
+                    <td className="px-2 py-1.5 font-medium">{dong.행정동}</td>
+                    <td className="px-2 py-1.5">
+                      <span className="px-1.5 py-0.5 text-[10px] rounded-full text-white" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}>
+                        {dong.대표특징}
+                      </span>
+                    </td>
+                    <td className="px-2 py-1.5 text-right">{dong.업소수?.toLocaleString()}</td>
+                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.가족지수?.toFixed(1)}</td>
+                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.생활지수?.toFixed(1)}</td>
+                    <td className="px-2 py-1.5 text-right text-gray-600">{dong['1인지수']?.toFixed(1)}</td>
+                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.오피스지수?.toFixed(1)}</td>
+                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.건강지수?.toFixed(1)}</td>
+                    <td className="px-2 py-1.5 text-center">
+                      <button className="px-1.5 py-0.5 text-[10px] bg-blue-500 text-white rounded hover:bg-blue-600">AI</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -447,7 +481,7 @@ export default function MapPage() {
         {/* 선택된 동 정보 카드 */}
         {selectedDong && (
           <div className="p-3 border-b bg-gray-50">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-3">
               <div>
                 <span className="font-bold">{selectedDong.시군구} {selectedDong.행정동}</span>
                 <span 
@@ -459,8 +493,32 @@ export default function MapPage() {
               </div>
               <span className="text-sm text-gray-500">업소 {selectedDong.업소수?.toLocaleString()}개</span>
             </div>
-            <div className="mt-3">
-              <RadarChart dong={selectedDong} />
+            <div className="flex items-center gap-3">
+              <div className="flex-1 space-y-1 text-xs">
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-gray-500">가족</span>
+                  <span className="font-bold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-gray-500">생활</span>
+                  <span className="font-bold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-gray-500">1인</span>
+                  <span className="font-bold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-gray-500">오피스</span>
+                  <span className="font-bold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between items-center py-1">
+                  <span className="text-gray-500">건강</span>
+                  <span className="font-bold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span>
+                </div>
+              </div>
+              <div className="w-[150px]">
+                <RadarChart dong={selectedDong} />
+              </div>
             </div>
           </div>
         )}
