@@ -210,13 +210,13 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
     if (cleaned.match(/^\d+\.\s/)) {
       if (currentSection) sections.push(currentSection)
       currentSection = { title: cleaned }
-    } else if (cleaned.match(/^-?\s*특징\s*[:：]/)) {
-      if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징\s*[:：]\s*/, '')
+    } else if (cleaned.match(/^-?\s*(특징|설명)\s*[:：]/)) {
+      if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*(특징|설명)\s*[:：]\s*/, '')
     } else if (cleaned.match(/^-?\s*(전략\s*Tip|그래서)\s*[:：]/i)) {
       if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략\s*Tip|그래서)\s*[:：]\s*/i, '')
     } else if (cleaned.match(/^-?\s*근거\s*[:：]/)) {
       if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거\s*[:：]\s*/, '')
-    } else if (currentSection && !currentSection.feature && cleaned.length > 10) {
+    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^-?\s*(전략|근거)/)) {
       currentSection.feature = cleaned
     }
   })
