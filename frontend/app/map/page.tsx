@@ -213,7 +213,7 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
 function ToggleSection({ title, children, defaultOpen = false, isActive = false, onToggle }: { title: string, children: React.ReactNode, defaultOpen?: boolean, isActive?: boolean, onToggle?: () => void }) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   return (
-    <div className={`border-b border-gray-100 ${isActive ? 'bg-blue-50 rounded' : ''}`}>
+    <div className="border-b border-gray-100">
       <button 
         onClick={() => { setIsOpen(!isOpen); if (onToggle) onToggle() }} 
         className="w-full flex items-center justify-between py-3 px-2 text-left hover:bg-gray-50 rounded"
@@ -572,7 +572,7 @@ export default function MapPage() {
     const dong = dongMap.get(feature.properties.temp)
     const isZoomedIn = zoomLevel >= 14
     if (!dong) {
-      return { fillColor: '#d1d5db', weight: 1, opacity: 1, color: '#fff', fillOpacity: isZoomedIn ? 0 : 0.3 }
+      return { fillColor: '#9ca3af', weight: 1, opacity: 1, color: '#fff', fillOpacity: isZoomedIn ? 0 : 0.6 }
     }
     const color = CLUSTER_COLORS[dong.대표특징] || '#607D8B'
     const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
