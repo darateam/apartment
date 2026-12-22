@@ -80,7 +80,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
     dong.오피스지수 || 0, dong.건강지수 || 0
   ]
   
-  const maxValue = Math.max(...values, 3)
+  const maxValue = Math.max(...values, 2)
   const angleStep = (2 * Math.PI) / 5
   const startAngle = -Math.PI / 2
   
@@ -717,21 +717,18 @@ export default function MapPage() {
               </div>
             </div>
 
-            <div className="p-3 border-b bg-gray-50">
-              <div className="flex items-start gap-3">
+            <div className="p-4 border-b bg-gray-50">
+              <div className="flex items-start gap-4">
                 <div className="shrink-0">
-                  <RadarChart dong={selectedDong} size={150} />
+                  <RadarChart dong={selectedDong} size={140} />
                 </div>
-                <div className="flex-1 pt-1">
+                <div className="flex-1 pt-2">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : (
-                    <ul className="space-y-1.5">
+                    <ul className="space-y-2">
                       {getDongFeatures(selectedDong).map((f, i) => (
-                        <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
-                          <span className="text-blue-500">•</span>
-                          <span>{f}</span>
-                        </li>
+                        <li key={i} className="text-sm text-gray-600">{f}</li>
                       ))}
                     </ul>
                   )}
