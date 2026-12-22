@@ -532,9 +532,12 @@ export default function MapPage() {
   
   const getStyle = (feature: GeoJSONFeature) => {
     const dong = dongMap.get(feature.properties.temp)
-    const color = dong ? CLUSTER_COLORS[dong.대표특징] || '#607D8B' : '#CCCCCC'
-    const isSelected = selectedDong && dong?.행정동코드 === selectedDong.행정동코드
-    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: isSelected ? 0.5 : 0.35 }
+    if (!dong) {
+      return { fillColor: '#d1d5db', weight: 1, opacity: 1, color: '#fff', fillOpacity: 0.3 }
+    }
+    const color = CLUSTER_COLORS[dong.대표특징] || '#607D8B'
+    const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
+    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: isSelected ? 0.65 : 0.5 }
   }
 
   const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
@@ -543,10 +546,10 @@ export default function MapPage() {
       layer.bindTooltip(`${dong.행정동} (${dong.대표특징})`, { sticky: true })
       ;(layer as L.Path).on({
         click: () => handleDongClick(dong),
-        mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.6 }),
+        mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.7 }),
         mouseout: (e: L.LeafletMouseEvent) => {
           const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
-          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.5 : 0.35 })
+          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.65 : 0.5 })
         }
       })
     }
@@ -576,20 +579,20 @@ export default function MapPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-80px)] gap-4">
+    <div className="flex h-[calc(100vh-100px)] gap-3">
       {/* 왼쪽: 지도 + 표 */}
-      <div className="w-[55%] flex flex-col space-y-3">
-        <div className="bg-white rounded-lg shadow p-2">
-          <div className="flex flex-wrap gap-2 items-center">
-            <span className="text-sm text-gray-500">필터:</span>
-            <button onClick={() => setSelectedCluster('')} className={`px-3 py-1 rounded-full text-sm ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
+      <div className="w-[55%] flex flex-col space-y-2">
+        <div className="bg-white rounded-lg shadow p-1.5">
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <span className="text-xs text-gray-500">필터:</span>
+            <button onClick={() => setSelectedCluster('')} className={`px-2 py-0.5 rounded-full text-xs ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
             {clusterNames.map(cluster => (
-              <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-3 py-1 rounded-full text-sm text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
+              <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-2 py-0.5 rounded-full text-xs text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
             ))}
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '350px' }}>
+        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '300px' }}>
           <MapContainer center={[37.5665, 126.9780]} zoom={11} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {filteredGeoData && (
@@ -622,8 +625,24 @@ export default function MapPage() {
         <div className="bg-white rounded-lg shadow flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-2 border-b">
             <h3 className="font-semibold text-sm">행정동</h3>
-            <input type="text" placeholder="검색..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-2 py-1 text-xs border rounded" />
-            <span className="text-xs text-gray-500">{filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).length}개</span>
+            <input type="text" placeholder="동 또는 아파트명 검색..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-2 py-1 text-xs border rounded" />
+            <span className="text-xs text-gray-500">{filteredDongs.filter(d => {
+              if (!searchTerm) return true
+              const term = searchTerm.toLowerCase()
+              return d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm) || 
+                (term.includes('헬리오') && d.행정동.includes('신천')) ||
+                (term.includes('잠실엘스') && d.행정동.includes('잠실')) ||
+                (term.includes('파크리오') && d.행정동.includes('잠실')) ||
+                (term.includes('리센츠') && d.행정동.includes('잠실')) ||
+                (term.includes('레이크팰리스') && d.행정동.includes('잠실')) ||
+                (term.includes('트리지움') && d.행정동.includes('잠실')) ||
+                (term.includes('아시아선수촌') && d.행정동.includes('둔촌')) ||
+                (term.includes('올림픽선수촌') && d.행정동.includes('둔촌')) ||
+                (term.includes('둔촌주공') && d.행정동.includes('둔촌')) ||
+                (term.includes('래미안') && d.시군구.includes(searchTerm.replace('래미안', '').trim())) ||
+                (term.includes('자이') && d.시군구.includes(searchTerm.replace('자이', '').trim())) ||
+                (term.includes('힐스테이트') && d.시군구.includes(searchTerm.replace('힐스테이트', '').trim()))
+            }).length}개</span>
             <a href="/api/export/sample" download className="px-2 py-1 text-xs bg-green-500 text-white rounded">CSV</a>
           </div>
           <div className="flex-1 overflow-auto">
@@ -637,7 +656,23 @@ export default function MapPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).slice(0, 100).map(dong => (
+                {filteredDongs.filter(d => {
+                  if (!searchTerm) return true
+                  const term = searchTerm.toLowerCase()
+                  return d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm) || 
+                    (term.includes('헬리오') && d.행정동.includes('신천')) ||
+                    (term.includes('잠실엘스') && d.행정동.includes('잠실')) ||
+                    (term.includes('파크리오') && d.행정동.includes('잠실')) ||
+                    (term.includes('리센츠') && d.행정동.includes('잠실')) ||
+                    (term.includes('레이크팰리스') && d.행정동.includes('잠실')) ||
+                    (term.includes('트리지움') && d.행정동.includes('잠실')) ||
+                    (term.includes('아시아선수촌') && d.행정동.includes('둔촌')) ||
+                    (term.includes('올림픽선수촌') && d.행정동.includes('둔촌')) ||
+                    (term.includes('둔촌주공') && d.행정동.includes('둔촌')) ||
+                    (term.includes('래미안') && d.시군구.includes(searchTerm.replace('래미안', '').trim())) ||
+                    (term.includes('자이') && d.시군구.includes(searchTerm.replace('자이', '').trim())) ||
+                    (term.includes('힐스테이트') && d.시군구.includes(searchTerm.replace('힐스테이트', '').trim()))
+                }).slice(0, 100).map(dong => (
                   <tr key={dong.행정동코드} className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`} onClick={() => handleDongClick(dong)}>
                     <td className="px-2 py-1">{dong.시군구}</td>
                     <td className="px-2 py-1 font-medium">{dong.행정동}</td>
