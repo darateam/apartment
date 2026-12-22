@@ -872,6 +872,29 @@ export default function MapPage() {
                 </div>
               ) : analysisResult ? (
                 <div>
+                  {/* 동 지수 요약 */}
+                  <div className="mb-4 p-3 bg-gray-50 rounded-lg">
+                    <h4 className="text-xs font-semibold text-gray-600 mb-2">📊 지수 현황 (서울 평균=1)</h4>
+                    <div className="grid grid-cols-5 gap-1 text-center text-xs">
+                      {[
+                        { label: '가족', value: selectedDong.가족지수 },
+                        { label: '생활', value: selectedDong.생활지수 },
+                        { label: '1인', value: selectedDong['1인지수'] },
+                        { label: '오피스', value: selectedDong.오피스지수 },
+                        { label: '건강', value: selectedDong.건강지수 }
+                      ].map(item => (
+                        <div key={item.label} className="p-1">
+                          <div className="text-gray-500">{item.label}</div>
+                          <div className={`font-bold ${item.value >= 1.5 ? 'text-blue-600' : item.value <= 0.5 ? 'text-red-500' : 'text-gray-800'}`}>
+                            {item.value?.toFixed(2) || '-'}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[10px] text-gray-400 mt-1">대표특징: {selectedDong.대표특징} / 보조특징: {selectedDong.보조특징}</p>
+                  </div>
+
+                  {/* 분석 섹션들 */}
                   {parseAnalysisText(analysisResult).sections.map((section, i) => (
                     <ToggleSection 
                       key={i} 
@@ -879,7 +902,11 @@ export default function MapPage() {
                       isActive={selectedStrategy === i}
                       onToggle={() => setSelectedStrategy(selectedStrategy === i ? null : i)}
                     >
-                      {section.feature && <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>}
+                      {section.feature ? (
+                        <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>
+                      ) : (
+                        <p className="mb-2 text-sm leading-relaxed text-gray-500 italic">세부 내용을 불러오는 중...</p>
+                      )}
                       {section.strategy && (
                         <div className="mb-2 p-3 bg-blue-50 rounded-lg">
                           <p className="text-xs font-semibold text-blue-700 mb-1">💡 전략 Tip</p>
@@ -889,7 +916,14 @@ export default function MapPage() {
                       {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
                     </ToggleSection>
                   ))}
-                  
+
+                  {/* 종합 요약 */}
+                  {parseAnalysisText(analysisResult).summary && (
+                    <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                      <p className="text-xs font-semibold text-blue-700 mb-1">📌 종합 전략 방향</p>
+                      <p className="text-sm text-gray-700">{parseAnalysisText(analysisResult).summary}</p>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
