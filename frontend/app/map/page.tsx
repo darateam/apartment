@@ -728,10 +728,10 @@ export default function MapPage() {
             <FlyToHandler bounds={selectedDongBounds} />
             {selectedStrategy !== null && visibleStores
               .filter(store => {
-                if (!analysisResult) return false true
+                if (!analysisResult) return false
                 const parsed = parseAnalysisText(analysisResult)
                 const section = parsed.sections[selectedStrategy]
-                if (!section) return true
+                if (!section) return false
                 const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
                 const allowedTypes = getStoreTypesForStrategy(strategyText)
                 return allowedTypes.includes(store.type)
