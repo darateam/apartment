@@ -103,7 +103,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 20
+    const r = radius + 32
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -128,7 +128,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
       {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#3b82f6" />)}
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
-        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px' }} className="fill-gray-600">{label}</text>
+        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '13px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
       })}
     </svg>
   )
@@ -567,8 +567,9 @@ export default function MapPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dong, mainCluster, subCluster })
       })
-      if (!res.ok) throw new Error((await res.json()).error || '설명 생성 실패')
-      setAnalysisResult((await res.json()).explanation)
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || '설명 생성 실패')
+      setAnalysisResult(data.explanation || '')
     } catch (err) {
       setAnalysisResult(`오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`)
     } finally {
