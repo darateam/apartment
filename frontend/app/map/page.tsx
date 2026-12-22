@@ -463,24 +463,51 @@ export default function MapPage() {
     let currentSection: AnalysisSection | null = null
     let oneLiner = ''
     let summary = ''
+    let inOneLiner = false
+    let inSummary = false
     let inCheckSection = false
     
     lines.forEach(line => {
       const cleaned = line.replace(/\*\*/g, '').trim()
       if (!cleaned) return
       
-      if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) return
-      if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) return
-      if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) { inCheckSection = true; return }
-      
+      if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) {
+        inOneLiner = true
+        inSummary = false
+        return
+      }
+      if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) {
+        inOneLiner = false
+        inSummary = false
+        return
+      }
       if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) {
+        inOneLiner = false
+        inSummary = true
         inCheckSection = false
+        return
+      }
+      if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) {
+        inCheckSection = true
+        inSummary = false
         return
       }
       
       if (inCheckSection) return
       
-      if (cleaned.match(/^\d+\.\s/) && !inCheckSection) {
+      if (inOneLiner && !oneLiner) {
+        oneLiner = cleaned
+        inOneLiner = false
+        return
+      }
+      
+      if (inSummary && !summary) {
+        summary = cleaned
+        inSummary = false
+        return
+      }
+      
+      if (cleaned.match(/^\d+\.\s/)) {
         if (currentSection) sections.push(currentSection)
         currentSection = { title: cleaned }
       } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
@@ -491,13 +518,6 @@ export default function MapPage() {
         if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거:\s*/, '')
       } else if (cleaned.startsWith('- 가설') || cleaned.startsWith('가설')) {
         if (currentSection) currentSection.hypothesis = cleaned.replace(/^-?\s*/, '')
-      } else if (cleaned.includes(':') && sections.length === 0 && !currentSection) {
-        if (!oneLiner) oneLiner = cleaned
-        else if (!summary) summary = cleaned
-      } else if (!currentSection && sections.length === 0 && !oneLiner) {
-        oneLiner = cleaned
-      } else if (sections.length > 0 && !currentSection && cleaned.includes(':')) {
-        summary = cleaned
       }
     })
     if (currentSection) sections.push(currentSection)
@@ -531,18 +551,14 @@ export default function MapPage() {
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
             <FlyToHandler bounds={selectedDongBounds} />
-            {heatmapData.map((cell, idx) => (
-              <Circle 
-                key={`heat-${idx}`} 
-                center={[cell.lat, cell.lng]} 
-                radius={25 + cell.intensity * 35} 
-                pathOptions={{ 
-                  fillColor: STORE_COLORS[cell.type], 
-                  fillOpacity: 0.3 + cell.intensity * 0.5, 
-                  stroke: false 
-                }} 
-              />
-            ))}
+            {heatmapData.flatMap((cell, idx) => {
+              const baseRadius = 30 + cell.intensity * 50
+              return [
+                <Circle key={`heat-${idx}-3`} center={[cell.lat, cell.lng]} radius={baseRadius * 1.5} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.15, stroke: false }} />,
+                <Circle key={`heat-${idx}-2`} center={[cell.lat, cell.lng]} radius={baseRadius * 1.0} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.25, stroke: false }} />,
+                <Circle key={`heat-${idx}-1`} center={[cell.lat, cell.lng]} radius={baseRadius * 0.5} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.45 + cell.intensity * 0.3, stroke: false }} />
+              ]
+            })}
           </MapContainer>
           {heatmapData.length > 0 && (
             <div className="absolute top-2 right-2 bg-white/90 px-2 py-1.5 rounded shadow text-xs z-[1000]">
