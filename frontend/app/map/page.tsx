@@ -597,14 +597,24 @@ export default function MapPage() {
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
             <FlyToHandler bounds={selectedDongBounds} />
-            {filteredHeatmapData.flatMap((cell, idx) => {
-              const baseRadius = 30 + cell.intensity * 50
-              return [
-                <Circle key={`heat-${idx}-3`} center={[cell.lat, cell.lng]} radius={baseRadius * 1.5} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.15, stroke: false }} />,
-                <Circle key={`heat-${idx}-2`} center={[cell.lat, cell.lng]} radius={baseRadius * 1.0} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.25, stroke: false }} />,
-                <Circle key={`heat-${idx}-1`} center={[cell.lat, cell.lng]} radius={baseRadius * 0.5} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.45 + cell.intensity * 0.3, stroke: false }} />
-              ]
-            })}
+            {visibleStores
+              .filter(store => {
+                if (selectedStrategy === null || !analysisResult) return true
+                const parsed = parseAnalysisText(analysisResult)
+                const section = parsed.sections[selectedStrategy]
+                if (!section) return true
+                const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
+                const allowedTypes = getStoreTypesForStrategy(strategyText)
+                return allowedTypes.includes(store.type)
+              })
+              .map(store => (
+                <Circle 
+                  key={store.id} 
+                  center={[store.lat, store.lng]} 
+                  radius={12} 
+                  pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.7, stroke: true, color: '#fff', weight: 1 }} 
+                />
+              ))}
           </MapContainer>
         </div>
 
@@ -700,6 +710,18 @@ export default function MapPage() {
                       {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
                     </ToggleSection>
                   ))}
+                  
+                  <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                    <p className="text-xs font-semibold text-gray-600 mb-2">업종 범례 (지도)</p>
+                    <div className="flex flex-wrap gap-3">
+                      {Object.entries(STORE_COLORS).map(([type, color]) => (
+                        <div key={type} className="flex items-center gap-1.5">
+                          <span className="w-3 h-3 rounded-full border border-white shadow-sm" style={{ backgroundColor: color }}></span>
+                          <span className="text-xs text-gray-600">{type}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
