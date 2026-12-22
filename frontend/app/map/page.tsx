@@ -84,9 +84,9 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.30
+  const radius = size * 0.36
   
-  const labels = ['가족', '생활', '1인', '오피스', '건강']
+  const labels = ['가족지수', '생활지수', '1인지수', '오피스지수', '건강지수']
   const values = [
     dong.가족지수 || 0, dong.생활지수 || 0, dong['1인지수'] || 0,
     dong.오피스지수 || 0, dong.건강지수 || 0
@@ -966,20 +966,24 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              <div className="flex items-center gap-3">
+              <div className="flex items-start gap-2">
                 <div className="w-[30%] flex-shrink-0 flex justify-center">
-                  <RadarChart dong={selectedDong} size={110} />
+                  <RadarChart dong={selectedDong} size={120} />
                 </div>
-                <div className="w-[70%] text-xs text-gray-700 leading-relaxed">
-                  {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
-                    <p>{parseAnalysisText(analysisResult).oneLiner}</p>
-                  ) : analysisLoading ? (
-                    <p className="text-gray-400">AI 요약 중...</p>
-                  ) : (
-                    <p className="text-gray-400">동을 선택하면 AI가 요약합니다</p>
-                  )}
+                <div className="w-[70%] text-[10px] text-gray-600 space-y-0.5 pt-1">
+                  <p><span className="font-semibold text-orange-600">가족지수</span> 아이 키우는 동네</p>
+                  <p><span className="font-semibold text-green-600">생활지수</span> 장 보는 주거지</p>
+                  <p><span className="font-semibold text-cyan-600">1인지수</span> 학생·청년 동네</p>
+                  <p><span className="font-semibold text-indigo-600">오피스지수</span> 직장인 업무지구</p>
+                  <p><span className="font-semibold text-red-600">건강지수</span> 운동에 돈 쓰는 동네</p>
+                  <p className="text-gray-400 text-[9px] pt-0.5">1=서울평균, 2=2배 집중</p>
                 </div>
               </div>
+              {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
+                <p className="mt-2 text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
+              ) : analysisLoading ? (
+                <p className="mt-2 text-sm text-gray-400">AI 요약 중...</p>
+              ) : null}
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-2">
