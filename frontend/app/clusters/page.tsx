@@ -83,11 +83,11 @@ function RadarChart({ cluster }: { cluster: Cluster }) {
       {[1, 2, 3].map(level => {
         const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
         const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-        return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
+        return <path key={level} d={gridPath} fill="none" stroke="#d1d5db" strokeWidth="1" />
       })}
       {Array.from({ length: 5 }, (_, i) => {
         const endPoint = getPoint(i, maxValue)
-        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
+        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#d1d5db" strokeWidth="1" />
       })}
       <path d={pathD} fill={`${color}40`} stroke={color} strokeWidth="2" />
       {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill={color} />)}
