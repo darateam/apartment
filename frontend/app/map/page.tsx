@@ -337,7 +337,7 @@ export default function MapPage() {
       
       const foundDongData = data.foundDong 
         ? dongs.find(d => d.행정동코드 === data.foundDong.행정동코드) 
-        : selectedDong
+        : (selectedDong || undefined)
       
       const assistantMsg: ChatMessage = {
         role: 'assistant',
