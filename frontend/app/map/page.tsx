@@ -20,10 +20,6 @@ const Circle = dynamic(
   () => import('react-leaflet').then((mod) => mod.Circle),
   { ssr: false }
 )
-const Polygon = dynamic(
-  () => import('react-leaflet').then((mod) => mod.Polygon),
-  { ssr: false }
-)
 
 import 'leaflet/dist/leaflet.css'
 
@@ -722,13 +718,6 @@ export default function MapPage() {
         <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '450px' }}>
           <MapContainer center={[37.5665, 126.9780]} zoom={11} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-            <Polygon 
-              positions={[
-                [[35.0, 124.0], [35.0, 130.0], [39.0, 130.0], [39.0, 124.0]],
-                [[37.70, 126.76], [37.70, 127.18], [37.42, 127.18], [37.42, 126.76]]
-              ]}
-              pathOptions={{ fillColor: '#4b5563', fillOpacity: 0.7, stroke: false }}
-            />
             {filteredGeoData && (
               <GeoJSON key={mapKey} data={filteredGeoData as GeoJSON.GeoJsonObject} style={getStyle as L.StyleFunction} onEachFeature={onEachFeature as L.GeoJSONOptions['onEachFeature']} />
             )}
