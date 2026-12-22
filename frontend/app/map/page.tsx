@@ -84,7 +84,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.32
+  const radius = size * 0.28
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -966,25 +966,22 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 차트 3 : 지수 2 : 설명 5 */}
-              <div className="flex items-start gap-2">
+              {/* 차트 3 : 지수 7 */}
+              <div className="flex items-start gap-3">
                 <div className="w-[30%] flex-shrink-0 flex justify-center">
-                  <RadarChart dong={selectedDong} size={110} />
+                  <RadarChart dong={selectedDong} size={100} />
                 </div>
-                <div className="w-[20%] text-[10px] space-y-0.5 pt-1">
-                  <p><span className="text-orange-600">가족</span> <span className="font-semibold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span></p>
-                  <p><span className="text-green-600">생활</span> <span className="font-semibold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span></p>
-                  <p><span className="text-cyan-600">1인</span> <span className="font-semibold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span></p>
-                  <p><span className="text-indigo-600">오피스</span> <span className="font-semibold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span></p>
-                  <p><span className="text-red-600">건강</span> <span className="font-semibold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span></p>
-                  <p className="text-gray-400 text-[9px]">1=평균</p>
-                </div>
-                <div className="w-[50%] text-[10px] text-gray-600 space-y-0.5 pt-1">
-                  <p><span className="font-semibold text-orange-600">가족 지수</span> 아이 키우는 동네</p>
-                  <p><span className="font-semibold text-green-600">생활 지수</span> 장 보는 주거지</p>
-                  <p><span className="font-semibold text-cyan-600">1인 지수</span> 학생·청년 동네</p>
-                  <p><span className="font-semibold text-indigo-600">오피스 지수</span> 직장인 업무지구</p>
-                  <p><span className="font-semibold text-red-600">건강 지수</span> 운동에 돈 쓰는 동네</p>
+                <div className="w-[70%]">
+                  <table className="w-full text-[10px] text-gray-800">
+                    <tbody>
+                      <tr><td className="py-0.5 font-medium">가족 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.가족지수?.toFixed(2)}</td><td className="py-0.5 pl-2">아이 키우는 동네</td></tr>
+                      <tr><td className="py-0.5 font-medium">생활 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.생활지수?.toFixed(2)}</td><td className="py-0.5 pl-2">장 보는 주거지</td></tr>
+                      <tr><td className="py-0.5 font-medium">1인 지수</td><td className="py-0.5 w-10 text-right">{selectedDong['1인지수']?.toFixed(2)}</td><td className="py-0.5 pl-2">학생·청년 동네</td></tr>
+                      <tr><td className="py-0.5 font-medium">오피스 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.오피스지수?.toFixed(2)}</td><td className="py-0.5 pl-2">직장인 업무지구</td></tr>
+                      <tr><td className="py-0.5 font-medium">건강 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.건강지수?.toFixed(2)}</td><td className="py-0.5 pl-2">운동에 돈 쓰는 동네</td></tr>
+                    </tbody>
+                  </table>
+                  <p className="text-[9px] text-gray-400 mt-1">1=서울평균</p>
                 </div>
               </div>
               {/* 한줄평 */}
