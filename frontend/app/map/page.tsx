@@ -166,33 +166,31 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
   const summary = ''
   
   // 먼저 한 줄 평 찾기
-  let inOneLiner = false
-  let foundHeader = false
   for (const line of lines) {
-    const cleaned = line.replace(/\*\*/g, '').replace(/^\[|\]$/g, '').replace(/^#+\s*/, '').trim()
+    const cleaned = line.replace(/\*\*/g, '').trim()
     if (!cleaned || cleaned.length < 5) continue
     
-    // "[한 줄 정의]" 헤더 찾기
-    if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) {
-      inOneLiner = true
-      foundHeader = true
+    // "한 줄 정의:" 또는 "한 줄 정의 :" 패턴 찾기
+    if (cleaned.startsWith('한 줄 정의') && cleaned.includes(':')) {
+      const afterColon = cleaned.split(':').slice(1).join(':').trim()
+      if (afterColon.length > 10) {
+        oneLiner = afterColon
+        break
+      }
+    }
+    
+    // "[한 줄 정의]" 다음 줄 패턴
+    if (cleaned === '한 줄 정의' || cleaned === '[한 줄 정의]') {
       continue
     }
     
-    // 섹션 시작이면 한 줄 평 찾기 종료
-    if (cleaned === '특징과 전략' || cleaned.includes('특징과 전략') || cleaned.match(/^[1-6][\.\)]\s/) || cleaned.match(/^[•\-]\s*(특징|전략)/)) {
-      inOneLiner = false
+    // 특징 섹션 시작하면 종료
+    if (cleaned.includes('특징과 전략')) {
       break
     }
     
-    // 한 줄 평 추출
-    if (inOneLiner && cleaned.length > 15) {
-      oneLiner = cleaned
-      break
-    }
-    
-    // 헤더 없이 첫 의미있는 문장 (동네/주민/가구 포함, 번호/불릿 아님)
-    if (!foundHeader && !oneLiner && cleaned.length > 25 && !cleaned.match(/^[0-9][\.\)]/) && !cleaned.match(/^[•\-]/) && 
+    // 첫 의미있는 문장 (동네/주민/가구 포함)
+    if (!oneLiner && cleaned.length > 20 && !cleaned.match(/^[0-9][\.\)]/) && !cleaned.match(/^[•\-]/) && 
         (cleaned.includes('동네') || cleaned.includes('주민') || cleaned.includes('가구') || cleaned.includes('동입니다') || cleaned.includes('지역입니다'))) {
       oneLiner = cleaned
     }
@@ -212,8 +210,8 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
       currentSection = { title: `${sections.length + 1}. ${numMatch[2]}` }
     } else if (cleaned.match(/^[•\-]\s*(특징|설명)\s*[:：]/i)) {
       if (currentSection) currentSection.feature = cleaned.replace(/^[•\-]\s*(특징|설명)\s*[:：]\s*/i, '')
-    } else if (cleaned.match(/^[•\-]\s*전략\s*Tip\s*[:：]/i) || cleaned.match(/^💡/)) {
-      if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*전략\s*Tip\s*[:：]\s*/i, '').replace(/^💡\s*전략\s*Tip\s*[:：]?\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*(전략\s*Tip|그래서)\s*[:：]/i) || cleaned.match(/^💡/)) {
+      if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*(전략\s*Tip|그래서)\s*[:：]\s*/i, '').replace(/^💡\s*전략\s*Tip\s*[:：]?\s*/i, '')
     } else if (cleaned.match(/^[•\-]\s*근거\s*[:：]/i)) {
       if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*근거\s*[:：]\s*/i, '')
     } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-💡]/) && cleaned !== oneLiner) {
