@@ -706,7 +706,12 @@ export default function MapPage() {
                       onToggle={() => setSelectedStrategy(selectedStrategy === i ? null : i)}
                     >
                       {section.feature && <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>}
-                      {section.strategy && <p className="mb-2 text-sm leading-relaxed bg-blue-50 p-2 rounded"><span className="text-blue-600">전략 Tip:</span> {section.strategy}</p>}
+                      {section.strategy && (
+                        <div className="mb-2 p-3 bg-blue-50 border-l-4 border-blue-400 rounded-r">
+                          <p className="text-xs font-semibold text-blue-700 mb-1">💡 전략 Tip</p>
+                          <p className="text-sm leading-relaxed text-gray-700">{section.strategy}</p>
+                        </div>
+                      )}
                       {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
                     </ToggleSection>
                   ))}
