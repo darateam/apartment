@@ -46,7 +46,7 @@ const CLUSTER_STRATEGY: Record<string, string[]> = {
 }
 
 function BarChart({ cluster }: { cluster: Cluster }) {
-  const labels = ['가족지수', '생활지수', '1인지수', '오피스지수', '건강지수']
+  const labels = ['가족 지수', '생활 지수', '1인 지수', '오피스 지수', '건강 지수']
   const idx = cluster.median_index as Record<string, number> | undefined
   const values = idx ? [
     idx['가족지수'] || 0, idx['생활지수'] || 0, idx['1인지수'] || 0,

@@ -86,7 +86,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
   const radius = size * 0.38
   
-  const labels = ['가족지수', '생활지수', '1인지수', '오피스지수', '건강지수']
+  const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
     dong.가족지수 || 0, dong.생활지수 || 0, dong['1인지수'] || 0,
     dong.오피스지수 || 0, dong.건강지수 || 0
@@ -132,10 +132,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
         return (
-          <g key={i}>
-            <text x={lp.x} y={lp.y - 6} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '11px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
-            <text x={lp.x} y={lp.y + 7} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px', fontWeight: 600 }} className="fill-blue-600">{values[i].toFixed(2)}</text>
-          </g>
+          <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
         )
       })}
     </svg>
@@ -968,23 +965,29 @@ export default function MapPage() {
               </div>
             </div>
 
-            <div className="p-4 border-b bg-gray-50">
-              <div className="flex items-start gap-3">
-                <RadarChart dong={selectedDong} size={150} />
-                <div className="text-[10px] text-gray-600 space-y-1 flex-1 pt-2">
-                  <p><span className="font-semibold text-orange-600">가족</span> 아이 키우는 동네</p>
-                  <p><span className="font-semibold text-green-600">생활</span> 장 보는 주거지</p>
-                  <p><span className="font-semibold text-cyan-600">1인</span> 학생·청년 동네</p>
-                  <p><span className="font-semibold text-blue-600">오피스</span> 직장인 업무지구</p>
-                  <p><span className="font-semibold text-red-600">건강</span> 운동에 돈 쓰는 동네</p>
-                  <p className="text-gray-400 pt-1">1=서울평균, 2=2배</p>
+            <div className="p-3 border-b bg-gray-50">
+              <div className="flex items-start gap-2">
+                <div className="flex-shrink-0">
+                  <RadarChart dong={selectedDong} size={120} />
+                </div>
+                <div className="text-[10px] space-y-0.5 min-w-[70px]">
+                  <p><span className="text-orange-600 font-medium">가족</span> <span className="text-blue-600 font-semibold">{selectedDong.가족지수?.toFixed(2)}</span></p>
+                  <p><span className="text-green-600 font-medium">생활</span> <span className="text-blue-600 font-semibold">{selectedDong.생활지수?.toFixed(2)}</span></p>
+                  <p><span className="text-cyan-600 font-medium">1인</span> <span className="text-blue-600 font-semibold">{selectedDong['1인지수']?.toFixed(2)}</span></p>
+                  <p><span className="text-blue-600 font-medium">오피스</span> <span className="text-blue-600 font-semibold">{selectedDong.오피스지수?.toFixed(2)}</span></p>
+                  <p><span className="text-red-600 font-medium">건강</span> <span className="text-blue-600 font-semibold">{selectedDong.건강지수?.toFixed(2)}</span></p>
+                  <p className="text-gray-400 text-[9px] pt-0.5">1=평균</p>
+                </div>
+                <div className="flex-1 text-[10px] text-gray-600 leading-relaxed">
+                  {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
+                    <p>{parseAnalysisText(analysisResult).oneLiner}</p>
+                  ) : analysisLoading ? (
+                    <p className="text-gray-400">AI 요약 중...</p>
+                  ) : (
+                    <p className="text-gray-400">동을 선택하면 AI가 요약합니다</p>
+                  )}
                 </div>
               </div>
-              {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
-                <p className="text-sm text-gray-700 leading-relaxed mt-3">{parseAnalysisText(analysisResult).oneLiner}</p>
-              ) : analysisLoading ? (
-                <p className="text-sm text-gray-400 mt-3">분석 중...</p>
-              ) : null}
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-2">
