@@ -210,12 +210,14 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
     if (cleaned.match(/^\d+\.\s/)) {
       if (currentSection) sections.push(currentSection)
       currentSection = { title: cleaned }
-    } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
-      if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징:\s*/, '')
-    } else if (cleaned.startsWith('- 전략 Tip:') || cleaned.startsWith('전략 Tip:') || cleaned.startsWith('- 그래서:') || cleaned.startsWith('그래서:')) {
-      if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략 Tip|그래서):\s*/, '')
-    } else if (cleaned.startsWith('- 근거:') || cleaned.startsWith('근거:')) {
-      if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거:\s*/, '')
+    } else if (cleaned.match(/^-?\s*특징\s*[:：]/)) {
+      if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징\s*[:：]\s*/, '')
+    } else if (cleaned.match(/^-?\s*(전략\s*Tip|그래서)\s*[:：]/i)) {
+      if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략\s*Tip|그래서)\s*[:：]\s*/i, '')
+    } else if (cleaned.match(/^-?\s*근거\s*[:：]/)) {
+      if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거\s*[:：]\s*/, '')
+    } else if (currentSection && !currentSection.feature && cleaned.length > 10) {
+      currentSection.feature = cleaned
     }
   })
   if (currentSection) sections.push(currentSection)
@@ -743,8 +745,8 @@ export default function MapPage() {
 
   return (
     <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-110px)] gap-3">
-      {/* 왼쪽: 지도 + 표 */}
-      <div className="w-full lg:w-[55%] flex flex-col space-y-2">
+      {/* 왼쪽: 지도 + 표 (데스크톱) / 지도만 (모바일) */}
+      <div className="w-full lg:w-[55%] flex flex-col space-y-2 order-1">
         <div className="bg-white rounded-lg shadow p-1.5">
           <div className="flex flex-wrap gap-1.5 items-center">
             <span className="text-xs text-gray-500">필터:</span>
@@ -784,8 +786,8 @@ export default function MapPage() {
           </MapContainer>
         </div>
 
-        {/* 행정동 표 */}
-        <div className="bg-white rounded-lg shadow flex-1 flex flex-col overflow-hidden">
+        {/* 행정동 표 - 데스크톱에서만 여기 표시 */}
+        <div className="hidden lg:flex bg-white rounded-lg shadow flex-1 flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-2 border-b">
             <h3 className="font-semibold text-sm">검색</h3>
             <input 
@@ -830,8 +832,8 @@ export default function MapPage() {
         </div>
       </div>
 
-      {/* 오른쪽: 분석 결과 */}
-      <div className="w-full lg:flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden min-h-[400px] lg:min-h-0">
+      {/* 분석 결과 - 모바일에서 지도 다음 */}
+      <div className="w-full lg:flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden min-h-[400px] lg:min-h-0 order-2">
         {selectedDong ? (
           <>
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700">
@@ -903,6 +905,27 @@ export default function MapPage() {
             </div>
           </div>
         )}
+      </div>
+
+      {/* 행정동 표 - 모바일에서만 표시 */}
+      <div className="lg:hidden w-full order-3 bg-white rounded-lg shadow flex flex-col overflow-hidden" style={{ maxHeight: '300px' }}>
+        <div className="flex items-center gap-2 p-2 border-b">
+          <h3 className="font-semibold text-sm">행정동 목록</h3>
+          <input type="text" placeholder="동 검색" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-2 py-1 text-xs border rounded" />
+        </div>
+        <div className="flex-1 overflow-auto">
+          <table className="min-w-full text-xs">
+            <thead className="bg-gray-50 sticky top-0"><tr><th className="px-2 py-1 text-left font-medium text-gray-500">시군구</th><th className="px-2 py-1 text-left font-medium text-gray-500">행정동</th><th className="px-2 py-1 text-left font-medium text-gray-500">특징</th></tr></thead>
+            <tbody className="divide-y divide-gray-100">
+              {filteredDongs.filter(d => !searchTerm || d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)).slice(0, 50).map(dong => (
+                <tr key={dong.행정동코드} className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`} onClick={() => handleDongClick(dong)}>
+                  <td className="px-2 py-1">{dong.시군구}</td><td className="px-2 py-1 font-medium">{dong.행정동}</td>
+                  <td className="px-2 py-1"><span className="px-1.5 py-0.5 text-[10px] rounded-full text-white" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}>{dong.대표특징}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* 플로팅 채팅 버튼 */}
