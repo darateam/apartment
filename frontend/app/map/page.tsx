@@ -177,24 +177,27 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
     }
   }
   
-  // 섹션 파싱
+  // 섹션 파싱 - 여러 패턴 지원
   for (const line of lines) {
     const cleaned = line.replace(/\*\*/g, '').trim()
     if (!cleaned) continue
     if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) break
+    if (cleaned === oneLiner) continue
     
-    const numMatch = cleaned.match(/^(\d+)\.\s*(.+)/)
+    // 번호 패턴: "1. ", "1) ", "1번 " 등
+    const numMatch = cleaned.match(/^(\d+)[\.\)\s번]+\s*(.+)/)
     if (numMatch) {
       if (currentSection) sections.push(currentSection)
       currentSection = { title: `${sections.length + 1}. ${numMatch[2]}` }
-    } else if (cleaned.match(/^[•\-]\s*(특징|설명)\s*[:：]/)) {
-      if (currentSection) currentSection.feature = cleaned.replace(/^[•\-]\s*(특징|설명)\s*[:：]\s*/, '')
-    } else if (cleaned.match(/^[•\-]\s*전략\s*Tip\s*[:：]/i)) {
-      if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*전략\s*Tip\s*[:：]\s*/i, '')
-    } else if (cleaned.match(/^[•\-]\s*근거\s*[:：]/)) {
-      if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*근거\s*[:：]\s*/, '')
-    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-]/) && cleaned !== oneLiner) {
-      currentSection.feature = cleaned
+    } else if (cleaned.match(/^[•\-]\s*(특징|설명)\s*[:：]/i)) {
+      if (currentSection) currentSection.feature = cleaned.replace(/^[•\-]\s*(특징|설명)\s*[:：]\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*전략\s*Tip\s*[:：]/i) || cleaned.match(/^💡/)) {
+      if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*전략\s*Tip\s*[:：]\s*/i, '').replace(/^💡\s*전략\s*Tip\s*[:：]?\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*근거\s*[:：]/i)) {
+      if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*근거\s*[:：]\s*/i, '')
+    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-💡]/) && cleaned !== oneLiner) {
+      currentSection.feature = (currentSection.feature || '') + ' ' + cleaned
+      currentSection.feature = currentSection.feature.trim()
     }
   }
   if (currentSection) sections.push(currentSection)
