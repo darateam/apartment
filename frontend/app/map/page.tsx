@@ -983,14 +983,22 @@ export default function MapPage() {
                     { label: '1인 지수', value: selectedDong['1인지수'] },
                     { label: '오피스 지수', value: selectedDong.오피스지수 },
                     { label: '건강 지수', value: selectedDong.건강지수 }
-                  ].map(item => (
-                    <div key={item.label}>
-                      <div className="text-gray-500 text-[10px]">{item.label}</div>
-                      <div className={`font-bold ${item.value && item.value >= 1.5 ? 'text-blue-600' : item.value && item.value <= 0.5 ? 'text-red-500' : 'text-gray-800'}`}>
-                        {item.value?.toFixed(2) || '-'}
+                  ].map(item => {
+                    const v = item.value || 0
+                    let colorClass = 'text-gray-600'
+                    if (v >= 1.5) colorClass = 'text-blue-700'
+                    else if (v >= 1.2) colorClass = 'text-blue-500'
+                    else if (v <= 0.5) colorClass = 'text-red-600'
+                    else if (v <= 0.8) colorClass = 'text-red-400'
+                    return (
+                      <div key={item.label}>
+                        <div className="text-gray-500 text-[10px]">{item.label}</div>
+                        <div className={`font-bold ${colorClass}`}>
+                          {item.value?.toFixed(2) || '-'}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               </div>
               {/* 한줄평 */}
