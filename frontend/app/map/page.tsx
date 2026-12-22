@@ -663,7 +663,7 @@ export default function MapPage() {
     }
   }
 
-  const handleApartmentSearch = async (query: string) => {
+  const handleApartmentSearch = async (query: string, autoSelect = false) => {
     if (query.length < 2) {
       setApartmentResults([])
       return
@@ -671,9 +671,25 @@ export default function MapPage() {
     try {
       const res = await fetch(`/api/search-apartment?q=${encodeURIComponent(query)}`)
       const data = await res.json()
-      setApartmentResults(data.results || [])
+      const results = data.results || []
+      setApartmentResults(results)
+      
+      if (autoSelect && results.length > 0) {
+        const dong = dongs.find(d => d.행정동코드 === results[0].dongCode)
+        if (dong) {
+          handleDongClick(dong)
+          setApartmentSearch('')
+          setApartmentResults([])
+        }
+      }
     } catch {
       setApartmentResults([])
+    }
+  }
+
+  const handleApartmentKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && apartmentSearch.trim()) {
+      handleApartmentSearch(apartmentSearch, true)
     }
   }
 
@@ -802,9 +818,10 @@ export default function MapPage() {
                 <div className="flex-1 relative">
                   <input
                     type="text"
-                    placeholder="아파트명 또는 주소 검색"
+                    placeholder="주소 입력 후 엔터 (예: 강남대로 584)"
                     value={apartmentSearch}
                     onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
+                    onKeyPress={handleApartmentKeyPress}
                     className="w-full px-2 py-1 text-xs border rounded"
                   />
                   {apartmentResults.length > 0 && apartmentSearch && (
@@ -1009,9 +1026,10 @@ export default function MapPage() {
           <div className="relative">
             <input 
               type="text" 
-              placeholder="🏠 아파트명 또는 주소 검색" 
+              placeholder="🏠 주소 입력 후 엔터 (예: 강남대로 584)" 
               value={apartmentSearch}
               onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
+              onKeyPress={handleApartmentKeyPress}
               className="w-full px-2 py-1.5 text-xs border rounded" 
             />
             {apartmentResults.length > 0 && apartmentSearch && (
