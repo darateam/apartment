@@ -44,62 +44,41 @@ const CLUSTER_STRATEGY: Record<string, string[]> = {
   ]
 }
 
-function RadarChart({ cluster }: { cluster: Cluster }) {
-  const size = 180
-  const center = size / 2
-  const radius = 60
-  
+function BarChart({ cluster }: { cluster: Cluster }) {
   const labels = ['가족', '생활', '1인', '오피스', '건강']
-  const values = cluster.median_index ? [
-    cluster.median_index.가족지수 || 0,
-    cluster.median_index.생활지수 || 0,
-    cluster.median_index['1인지수'] || 0,
-    cluster.median_index.오피스지수 || 0,
-    cluster.median_index.건강지수 || 0
+  const idx = cluster.median_index as Record<string, number> | undefined
+  const values = idx ? [
+    idx['가족지수'] || 0, idx['생활지수'] || 0, idx['1인지수'] || 0,
+    idx['오피스지수'] || 0, idx['건강지수'] || 0
   ] : [0, 0, 0, 0, 0]
-  
   const maxValue = 3
-  const angleStep = (2 * Math.PI) / 5
-  const startAngle = -Math.PI / 2
-  
-  const getPoint = (index: number, value: number) => {
-    const angle = startAngle + index * angleStep
-    const r = (value / maxValue) * radius
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const getLabelPoint = (index: number) => {
-    const angle = startAngle + index * angleStep
-    const r = radius + 25
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const dataPoints = values.map((v, i) => getPoint(i, v))
-  const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
   const color = CLUSTER_COLORS[cluster.name] || '#607D8B'
   
   return (
-    <svg width={size} height={size}>
-      {[1, 2, 3].map(level => {
-        const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
-        const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-        return <path key={level} d={gridPath} fill="none" stroke="#d1d5db" strokeWidth="1" />
-      })}
-      {Array.from({ length: 5 }, (_, i) => {
-        const endPoint = getPoint(i, maxValue)
-        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#d1d5db" strokeWidth="1" />
-      })}
-      <path d={pathD} fill={`${color}40`} stroke={color} strokeWidth="2" />
-      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill={color} />)}
+    <div className="space-y-2">
       {labels.map((label, i) => {
-        const labelPoint = getLabelPoint(i)
+        const val = values[i]
+        const width = Math.min((val / maxValue) * 100, 100)
+        const isHigh = val >= 1.5
+        const isLow = val <= 0.5
         return (
-          <text key={i} x={labelPoint.x} y={labelPoint.y} textAnchor="middle" dominantBaseline="middle" className="fill-gray-600 text-xs font-medium">
-            {label}
-          </text>
+          <div key={label} className="flex items-center gap-2">
+            <span className="w-12 text-xs text-gray-600 text-right">{label}</span>
+            <div className="flex-1 h-5 bg-gray-100 rounded-full overflow-hidden relative">
+              <div 
+                className="h-full rounded-full transition-all"
+                style={{ width: `${width}%`, backgroundColor: color }}
+              />
+              <div className="absolute left-1/3 top-0 bottom-0 w-px bg-gray-300" title="평균(1)" />
+            </div>
+            <span className={`w-10 text-xs font-semibold text-right ${isHigh ? 'text-blue-600' : isLow ? 'text-red-500' : 'text-gray-700'}`}>
+              {val.toFixed(2)}
+            </span>
+          </div>
         )
       })}
-    </svg>
+      <p className="text-[10px] text-gray-400 text-center mt-1">세로선 = 서울 평균(1.0)</p>
+    </div>
   )
 }
 
@@ -157,8 +136,8 @@ export default function ClustersPage() {
             <div className="p-4">
               <p className="text-gray-600 text-sm mb-4">{CLUSTER_DESCRIPTIONS[cluster.name]}</p>
               
-              <div className="flex justify-center mb-4">
-                <RadarChart cluster={cluster} />
+              <div className="mb-4 px-2">
+                <BarChart cluster={cluster} />
               </div>
 
               <div className="space-y-3">
@@ -183,37 +162,94 @@ export default function ClustersPage() {
             </div>
 
             {selectedCluster === cluster.name && (
-              <div className="p-4 bg-gray-50 border-t">
-                <h4 className="text-sm font-semibold text-gray-700 mb-2">💡 HY 전략 포인트</h4>
-                <ul className="space-y-1">
-                  {(CLUSTER_STRATEGY[cluster.name] || []).map((tip, i) => (
-                    <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
-                      <span className="text-blue-500">•</span>
-                      {tip}
-                    </li>
-                  ))}
-                </ul>
-                
-                <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
-                  <div className="bg-white p-2 rounded">
-                    <span className="text-gray-500">동당 평균 업소</span>
-                    <p className="font-semibold">{Math.round(cluster.store_sum / cluster.dong_count).toLocaleString()}개</p>
-                  </div>
-                  <div className="bg-white p-2 rounded">
-                    <span className="text-gray-500">뚜렷한 특징 동</span>
-                    <p className="font-semibold">{cluster.clear_dongs || 0}개</p>
+              <div className="p-4 bg-gray-50 border-t space-y-4">
+                {/* 핵심 지표 */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">📊 핵심 지표</h4>
+                  <div className="grid grid-cols-3 gap-2 text-xs">
+                    <div className="bg-white p-2 rounded text-center">
+                      <span className="text-gray-500 block">동 수</span>
+                      <p className="font-bold text-lg" style={{ color: CLUSTER_COLORS[cluster.name] }}>{cluster.dong_count}</p>
+                    </div>
+                    <div className="bg-white p-2 rounded text-center">
+                      <span className="text-gray-500 block">총 업소</span>
+                      <p className="font-bold text-lg" style={{ color: CLUSTER_COLORS[cluster.name] }}>{cluster.store_sum.toLocaleString()}</p>
+                    </div>
+                    <div className="bg-white p-2 rounded text-center">
+                      <span className="text-gray-500 block">동당 업소</span>
+                      <p className="font-bold text-lg" style={{ color: CLUSTER_COLORS[cluster.name] }}>{cluster.median_stores_per_dong?.toLocaleString() || Math.round(cluster.store_sum / cluster.dong_count).toLocaleString()}</p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-4">
-                  <h4 className="text-xs font-semibold text-gray-500 mb-1">보조특징 분포</h4>
+                {/* 중앙값 지수 */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">📈 중앙값 지수 (1 = 서울 평균)</h4>
+                  <div className="grid grid-cols-5 gap-1 text-xs">
+                    {cluster.median_index && Object.entries(cluster.median_index).map(([key, val]) => (
+                      <div key={key} className="bg-white p-2 rounded text-center">
+                        <span className="text-gray-500 block text-[10px]">{key.replace('지수', '')}</span>
+                        <p className={`font-bold ${Number(val) >= 1.5 ? 'text-blue-600' : Number(val) <= 0.5 ? 'text-red-500' : 'text-gray-700'}`}>
+                          {Number(val).toFixed(2)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 업종 비중 */}
+                {cluster.median_external && (
+                  <div>
+                    <h4 className="text-sm font-semibold text-gray-700 mb-2">🏪 업종 비중 (중앙값 %)</h4>
+                    <div className="grid grid-cols-5 gap-1 text-xs">
+                      {Object.entries(cluster.median_external).map(([key, val]) => (
+                        <div key={key} className="bg-white p-2 rounded text-center">
+                          <span className="text-gray-500 block text-[10px]">{key.replace(' 비중', '')}</span>
+                          <p className="font-bold text-gray-700">{Number(val).toFixed(1)}%</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 군집 순수도 */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">🎯 군집 순수도</h4>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="bg-white p-2 rounded">
+                      <span className="text-gray-500">뚜렷한 특징 동</span>
+                      <p className="font-semibold">{cluster.clear_dongs || 0}개 ({((cluster.clear_dongs || 0) / cluster.dong_count * 100).toFixed(0)}%)</p>
+                    </div>
+                    <div className="bg-white p-2 rounded">
+                      <span className="text-gray-500">혼합 특징 동</span>
+                      <p className="font-semibold">{cluster.mixed_dongs || 0}개 ({((cluster.mixed_dongs || 0) / cluster.dong_count * 100).toFixed(0)}%)</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 보조특징 분포 */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">🔀 보조특징 분포</h4>
                   <div className="flex flex-wrap gap-1">
                     {Object.entries(cluster.sub_feature_counts || {}).map(([feature, count]) => (
-                      <span key={feature} className="px-2 py-0.5 rounded text-xs text-white" style={{ backgroundColor: CLUSTER_COLORS[feature] || '#607D8B' }}>
-                        {feature} ({count})
+                      <span key={feature} className="px-2 py-1 rounded text-xs text-white" style={{ backgroundColor: CLUSTER_COLORS[feature] || '#607D8B' }}>
+                        {feature} ({count}개, {(Number(count) / cluster.dong_count * 100).toFixed(0)}%)
                       </span>
                     ))}
                   </div>
+                </div>
+
+                {/* HY 전략 포인트 */}
+                <div>
+                  <h4 className="text-sm font-semibold text-gray-700 mb-2">💡 HY 전략 포인트</h4>
+                  <ul className="space-y-1">
+                    {(CLUSTER_STRATEGY[cluster.name] || []).map((tip, i) => (
+                      <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
+                        <span className="text-blue-500">•</span>
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               </div>
             )}
