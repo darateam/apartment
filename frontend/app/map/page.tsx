@@ -24,22 +24,22 @@ const Circle = dynamic(
 import 'leaflet/dist/leaflet.css'
 
 const STORE_COLORS: Record<string, string> = {
-  '편의점': '#2563eb',
-  '코인세탁': '#0891b2',
-  '학원': '#d97706',
-  '소아과': '#ec4899',
-  '슈퍼마켓': '#059669',
-  '미용실': '#8b5cf6',
-  '세탁소': '#06b6d4',
-  '약국': '#7c3aed',
-  '병원': '#dc2626',
-  '카페': '#f59e0b',
-  '음식점': '#ef4444',
-  '주점': '#ea580c',
-  '숙박': '#db2777',
-  '부동산': '#4f46e5',
-  '헬스장': '#10b981',
-  '필라테스': '#14b8a6'
+  '편의점': '#0000FF',
+  '코인세탁': '#00BFFF',
+  '학원': '#FF8C00',
+  '소아과': '#FF1493',
+  '슈퍼마켓': '#00FF00',
+  '미용실': '#9400D3',
+  '세탁소': '#00CED1',
+  '약국': '#8A2BE2',
+  '병원': '#FF0000',
+  '카페': '#FFD700',
+  '음식점': '#FF4500',
+  '주점': '#FF6600',
+  '숙박': '#FF00FF',
+  '부동산': '#4169E1',
+  '헬스장': '#32CD32',
+  '필라테스': '#20B2AA'
 }
 
 interface Store {
@@ -230,10 +230,7 @@ function ToggleSection({ title, children, defaultOpen = false, isActive = false,
         className="w-full flex items-center justify-between py-3 px-2 text-left hover:bg-gray-50 rounded"
       >
         <span className={`font-semibold text-sm ${isActive ? 'text-blue-800' : 'text-blue-700'}`}>{title}</span>
-        <div className="flex items-center gap-2">
-          {isActive && <span className="text-[10px] text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded">지도 필터</span>}
-          <span className="text-gray-400 text-sm">{isOpen ? '▲' : '▼'}</span>
-        </div>
+        <span className="text-gray-400 text-sm">{isOpen ? '▲' : '▼'}</span>
       </button>
       {isOpen && <div className="pb-3 pl-4 text-sm text-gray-700">{children}</div>}
     </div>
@@ -656,7 +653,7 @@ export default function MapPage() {
     const dong = dongMap.get(feature.properties.temp)
     const isZoomedIn = zoomLevel >= 14
     if (!dong) {
-      return { fillColor: '#9ca3af', weight: 1, opacity: 1, color: '#fff', fillOpacity: isZoomedIn ? 0 : 0.6 }
+      return { fillColor: '#4b5563', weight: 1, opacity: 1, color: '#fff', fillOpacity: isZoomedIn ? 0 : 0.8 }
     }
     const color = CLUSTER_COLORS[dong.대표특징] || '#607D8B'
     const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
@@ -705,7 +702,7 @@ export default function MapPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-100px)] gap-3">
+    <div className="flex h-[calc(100vh-110px)] gap-3">
       {/* 왼쪽: 지도 + 표 */}
       <div className="w-[55%] flex flex-col space-y-2">
         <div className="bg-white rounded-lg shadow p-1.5">
@@ -741,7 +738,7 @@ export default function MapPage() {
                   key={store.id} 
                   center={[store.lat, store.lng]} 
                   radius={8} 
-                  pathOptions={{ fillColor: STORE_COLORS[store.type] || '#6b7280', fillOpacity: 0.9, stroke: true, color: '#1f2937', weight: 1, opacity: 0.5 }} 
+                  pathOptions={{ fillColor: STORE_COLORS[store.type] || '#6b7280', fillOpacity: 1, stroke: true, color: '#000', weight: 1, opacity: 0.3 }} 
                 />
               ))}
           </MapContainer>
@@ -843,7 +840,7 @@ export default function MapPage() {
                       {section.feature && <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>}
                       {section.strategy && (
                         <div className="mb-2 p-3 bg-blue-50 rounded-lg">
-                          <p className="text-xs font-semibold text-blue-700 mb-1">💡 그래서</p>
+                          <p className="text-xs font-semibold text-blue-700 mb-1">💡 전략 Tip</p>
                           <p className="text-sm leading-relaxed text-gray-700">{section.strategy}</p>
                         </div>
                       )}
