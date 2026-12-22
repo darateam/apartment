@@ -296,6 +296,49 @@ export default function ClustersPage() {
       <div className="bg-white rounded-lg shadow p-6 mt-8">
         <h2 className="text-2xl font-bold text-gray-900 mb-6">분석 방법론</h2>
         
+        {/* 0. 상권분석 방법 (AI) */}
+        <div className="mb-8 p-4 bg-gradient-to-r from-purple-50 to-blue-50 rounded-lg border border-purple-200">
+          <h3 className="text-lg font-semibold text-purple-800 mb-3 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-purple-500 text-white text-sm flex items-center justify-center">🤖</span>
+            상권분석 방법 (AI)
+          </h3>
+          <p className="text-sm text-gray-700 mb-4">
+            지도에서 행정동을 선택하면 <strong>Claude AI</strong>가 해당 동의 상권 특성을 실시간 분석합니다.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div className="bg-white rounded-lg p-3 border">
+              <h4 className="font-semibold text-gray-800 mb-2">📥 AI에 전달되는 데이터</h4>
+              <ul className="text-xs text-gray-600 space-y-1">
+                <li>• <strong>동 정보:</strong> 5개 지수, 업종 비중, 대표/보조특징</li>
+                <li>• <strong>군집 프로필:</strong> 대표특징·보조특징 군집의 중앙값</li>
+                <li>• <strong>업종 상위 15개:</strong> 해당 동에서 가장 많은 업종</li>
+                <li>• <strong>건물 상위 5개:</strong> 업소가 집중된 주요 건물</li>
+                <li>• <strong>인접 동:</strong> 주변 동들의 군집 분포</li>
+              </ul>
+            </div>
+            <div className="bg-white rounded-lg p-3 border">
+              <h4 className="font-semibold text-gray-800 mb-2">📤 AI가 생성하는 분석</h4>
+              <ul className="text-xs text-gray-600 space-y-1">
+                <li>• <strong>한 줄 정의:</strong> 동네 특징 2~3문장 요약</li>
+                <li>• <strong>특징 4~6개:</strong> 각각 특징 → 전략 Tip → 근거</li>
+                <li>• <strong>근거:</strong> 상권데이터 수치 또는 가설</li>
+                <li>• <strong>전략 Tip:</strong> HY FM 활동·정기구독 전략</li>
+              </ul>
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg p-3 border">
+            <h4 className="font-semibold text-gray-800 mb-2">💡 분석 원칙</h4>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+              <div className="bg-purple-50 p-2 rounded text-center">지수 1 = 서울 평균</div>
+              <div className="bg-purple-50 p-2 rounded text-center">쉬운 단어 사용</div>
+              <div className="bg-purple-50 p-2 rounded text-center">짧은 문장</div>
+              <div className="bg-purple-50 p-2 rounded text-center">실행 가능한 전략</div>
+            </div>
+          </div>
+        </div>
+
         {/* 1. 지수 계산 과정 */}
         <div className="mb-8">
           <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
