@@ -1005,7 +1005,30 @@ export default function MapPage() {
 
       {/* 행정동 표 - 모바일에서만 표시 */}
       <div className="lg:hidden w-full order-3 bg-white rounded-lg shadow flex flex-col overflow-hidden" style={{ maxHeight: '300px' }}>
-        <div className="p-2 border-b">
+        <div className="p-2 border-b space-y-2">
+          <div className="relative">
+            <input 
+              type="text" 
+              placeholder="🏠 아파트명 또는 주소 검색" 
+              value={apartmentSearch}
+              onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
+              className="w-full px-2 py-1.5 text-xs border rounded" 
+            />
+            {apartmentResults.length > 0 && apartmentSearch && (
+              <div className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-[1000] max-h-48 overflow-auto">
+                {apartmentResults.map((apt, i) => (
+                  <button
+                    key={`mobile-${apt.dongCode}-${apt.apartmentName}-${i}`}
+                    onClick={() => handleApartmentSelect(apt)}
+                    className="w-full px-3 py-2 text-left hover:bg-blue-50 border-b last:border-b-0 text-xs"
+                  >
+                    <div className="font-medium text-gray-800">{apt.apartmentName}</div>
+                    <div className="text-gray-500">{apt.sigungu} {apt.dongName}</div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <input type="text" placeholder="동 검색" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full px-2 py-1 text-xs border rounded" />
         </div>
         <div className="flex-1 overflow-auto">
