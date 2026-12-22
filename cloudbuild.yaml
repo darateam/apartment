@@ -1,0 +1,59 @@
+steps:
+  # Backend 빌드 및 배포
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/apartment-backend:$COMMIT_SHA', '-f', 'backend/Dockerfile', '.']
+    dir: '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/apartment-backend:$COMMIT_SHA']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'apartment-backend'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/apartment-backend:$COMMIT_SHA'
+      - '--region'
+      - 'asia-northeast3'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--memory'
+      - '1Gi'
+      - '--set-env-vars'
+      - 'ANTHROPIC_API_KEY=${_ANTHROPIC_API_KEY}'
+
+  # Frontend 빌드 및 배포
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/apartment-frontend:$COMMIT_SHA', '-f', 'frontend/Dockerfile', 'frontend']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'gcr.io/$PROJECT_ID/apartment-frontend:$COMMIT_SHA']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'apartment-frontend'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/apartment-frontend:$COMMIT_SHA'
+      - '--region'
+      - 'asia-northeast3'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--memory'
+      - '512Mi'
+      - '--set-env-vars'
+      - 'NEXT_PUBLIC_API_URL=${_BACKEND_URL}'
+
+images:
+  - 'gcr.io/$PROJECT_ID/apartment-backend:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/apartment-frontend:$COMMIT_SHA'
+
+substitutions:
+  _ANTHROPIC_API_KEY: ''
+  _BACKEND_URL: ''

@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 250, 250, 250;
+  --background-end-rgb: 255, 255, 255;
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: linear-gradient(
+      to bottom,
+      transparent,
+      rgb(var(--background-end-rgb))
+    )
+    rgb(var(--background-start-rgb));
+}
+
+.cluster-badge {
+  @apply px-2 py-1 rounded-full text-sm font-medium;
+}
+
+.cluster-가족-주거 {
+  @apply bg-green-100 text-green-800;
+}
+
+.cluster-생활-주거 {
+  @apply bg-blue-100 text-blue-800;
+}
+
+.cluster-1인-청년-주거 {
+  @apply bg-purple-100 text-purple-800;
+}
+
+.cluster-오피스-상권 {
+  @apply bg-orange-100 text-orange-800;
+}
+
+.cluster-혼합-상권 {
+  @apply bg-gray-100 text-gray-800;
+}
+
+.cluster-소규모-제외 {
+  @apply bg-red-100 text-red-800;
+}
+
+.strength-gradient-green {
+  background: linear-gradient(to right, white, #22c55e);
+}
+
+.strength-gradient-orange {
+  background: linear-gradient(to right, white, #f97316);
+}
