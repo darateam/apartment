@@ -84,7 +84,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.25
+  const radius = size * 0.38
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -92,21 +92,21 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
     dong.오피스지수 || 0, dong.건강지수 || 0
   ]
   
-  const maxValue = Math.max(...values, 2)
   const angleStep = (2 * Math.PI) / 5
   const startAngle = -Math.PI / 2
   
-  const gridMax = Math.max(maxValue, 3)
+  const gridMax = 2
   
   const getGridPoint = (index: number, value: number) => {
     const angle = startAngle + index * angleStep
-    const r = (value / gridMax) * radius
+    const clampedValue = Math.min(value, gridMax)
+    const r = (clampedValue / gridMax) * radius
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 32
+    const r = radius + 18
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -117,7 +117,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   
   return (
     <svg width={size} height={size}>
-      {[1, 2, 3].map(level => {
+      {[0.5, 1, 1.5, 2].map(level => {
         const gridPoints = Array.from({ length: 5 }, (_, i) => getGridPoint(i, level))
         const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
         return <path key={level} d={gridPath} fill="none" stroke="#d1d5db" strokeWidth="1" />
@@ -131,7 +131,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
       {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#3b82f6" />)}
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
-        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '13px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
+        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '12px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
       })}
     </svg>
   )
