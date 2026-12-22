@@ -144,16 +144,19 @@ function FlyToHandlerInner({ bounds }: { bounds: DongBounds | null }) {
 }
 const FlyToHandler = dynamic(() => Promise.resolve(FlyToHandlerInner), { ssr: false })
 
-function ToggleSection({ title, children, defaultOpen = false }: { title: string, children: React.ReactNode, defaultOpen?: boolean }) {
+function ToggleSection({ title, children, defaultOpen = false, isActive = false, onToggle }: { title: string, children: React.ReactNode, defaultOpen?: boolean, isActive?: boolean, onToggle?: () => void }) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   return (
-    <div className="border-b border-gray-100">
+    <div className={`border-b border-gray-100 ${isActive ? 'bg-blue-50 rounded' : ''}`}>
       <button 
-        onClick={() => setIsOpen(!isOpen)} 
-        className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-50"
+        onClick={() => { setIsOpen(!isOpen); if (onToggle) onToggle() }} 
+        className="w-full flex items-center justify-between py-3 px-2 text-left hover:bg-gray-50 rounded"
       >
-        <span className="font-semibold text-sm text-blue-700">{title}</span>
-        <span className="text-gray-400 text-sm">{isOpen ? '▲' : '▼'}</span>
+        <span className={`font-semibold text-sm ${isActive ? 'text-blue-800' : 'text-blue-700'}`}>{title}</span>
+        <div className="flex items-center gap-2">
+          {isActive && <span className="text-[10px] text-blue-600 bg-blue-100 px-1.5 py-0.5 rounded">지도 필터</span>}
+          <span className="text-gray-400 text-sm">{isOpen ? '▲' : '▼'}</span>
+        </div>
       </button>
       {isOpen && <div className="pb-3 pl-4 text-sm text-gray-700">{children}</div>}
     </div>
@@ -179,7 +182,28 @@ export default function MapPage() {
   const [analysisLoading, setAnalysisLoading] = useState(false)
   const [showChat, setShowChat] = useState(false)
   const [selectedDongBounds, setSelectedDongBounds] = useState<DongBounds | null>(null)
+  const [selectedStrategy, setSelectedStrategy] = useState<number | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
+
+  const STRATEGY_STORE_MAP: Record<string, string[]> = {
+    '1인': ['소매', '서비스'],
+    '청년': ['소매', '서비스'],
+    '혼자': ['소매', '서비스'],
+    '편의점': ['소매'],
+    '가족': ['교육', '의료'],
+    '아이': ['교육', '의료'],
+    '어린이': ['교육'],
+    '학원': ['교육'],
+    '건강': ['의료', '서비스'],
+    '병원': ['의료'],
+    '약국': ['의료'],
+    '사무실': ['음식', '서비스'],
+    '오피스': ['음식', '서비스'],
+    '점심': ['음식'],
+    '음식': ['음식'],
+    '카페': ['음식'],
+    '배달': ['음식'],
+  }
 
   useEffect(() => {
     setMounted(true)
@@ -314,6 +338,29 @@ export default function MapPage() {
     return result
   }, [visibleStores])
 
+  const getStoreTypesForStrategy = (strategyText: string): string[] => {
+    const types = new Set<string>()
+    Object.entries(STRATEGY_STORE_MAP).forEach(([keyword, storeTypes]) => {
+      if (strategyText.includes(keyword)) {
+        storeTypes.forEach(t => types.add(t))
+      }
+    })
+    return types.size > 0 ? Array.from(types) : ['음식', '소매', '서비스', '의료', '교육']
+  }
+
+  const filteredHeatmapData = useMemo(() => {
+    if (selectedStrategy === null || !analysisResult) return heatmapData
+    
+    const parsed = parseAnalysis(analysisResult)
+    const section = parsed.sections[selectedStrategy]
+    if (!section) return heatmapData
+    
+    const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
+    const allowedTypes = getStoreTypesForStrategy(strategyText)
+    
+    return heatmapData.filter(cell => allowedTypes.includes(cell.type))
+  }, [heatmapData, selectedStrategy, analysisResult])
+
   const dongMap = useMemo(() => {
     const map = new Map<string, Dong>()
     dongs.forEach(dong => map.set(`${dong.시군구} ${dong.행정동}`, dong))
@@ -339,6 +386,7 @@ export default function MapPage() {
     setSelectedDong(dong)
     setAnalysisResult('')
     setAnalysisLoading(true)
+    setSelectedStrategy(null)
     
     if (geoData) {
       const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
@@ -549,7 +597,7 @@ export default function MapPage() {
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
             <FlyToHandler bounds={selectedDongBounds} />
-            {heatmapData.flatMap((cell, idx) => {
+            {filteredHeatmapData.flatMap((cell, idx) => {
               const baseRadius = 30 + cell.intensity * 50
               return [
                 <Circle key={`heat-${idx}-3`} center={[cell.lat, cell.lng]} radius={baseRadius * 1.5} pathOptions={{ fillColor: STORE_COLORS[cell.type], fillOpacity: 0.15, stroke: false }} />,
@@ -650,18 +698,17 @@ export default function MapPage() {
               ) : analysisResult ? (
                 <div>
                   {parseAnalysis(analysisResult).sections.map((section, i) => (
-                    <ToggleSection key={i} title={section.title}>
+                    <ToggleSection 
+                      key={i} 
+                      title={section.title}
+                      isActive={selectedStrategy === i}
+                      onToggle={() => setSelectedStrategy(selectedStrategy === i ? null : i)}
+                    >
                       {section.feature && <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>}
                       {section.strategy && <p className="mb-2 text-sm leading-relaxed bg-blue-50 p-2 rounded"><span className="text-blue-600">전략 Tip:</span> {section.strategy}</p>}
-                        {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
+                      {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
                     </ToggleSection>
                   ))}
-                  {parseAnalysis(analysisResult).summary && (
-                    <div className="mt-4 p-3 bg-gray-100 rounded-lg border-l-4 border-gray-400">
-                      <p className="text-sm font-semibold text-gray-600 mb-2">종합의견</p>
-                      <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysis(analysisResult).summary}</p>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
