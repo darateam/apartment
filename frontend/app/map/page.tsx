@@ -54,6 +54,7 @@ interface ChatMessage {
   role: 'user' | 'assistant' | 'system'
   content: string
   dongInfo?: Dong
+  clusterInfo?: Cluster
 }
 
 function RadarChart({ dong }: { dong: Dong }) {
@@ -117,6 +118,63 @@ function RadarChart({ dong }: { dong: Dong }) {
       })}
       
       <text x={size - 5} y={size - 5} textAnchor="end" style={{ fontSize: '8px' }} className="fill-orange-500">— 평균(1)</text>
+    </svg>
+  )
+}
+
+function ClusterRadarChart({ cluster }: { cluster: Cluster }) {
+  const size = 160
+  const center = size / 2
+  const radius = 50
+  
+  const labels = ['가족', '생활', '1인', '오피스', '건강']
+  const values = [
+    cluster.median_index?.가족지수 || 0,
+    cluster.median_index?.생활지수 || 0,
+    cluster.median_index?.['1인지수'] || 0,
+    cluster.median_index?.오피스지수 || 0,
+    cluster.median_index?.건강지수 || 0
+  ]
+  
+  const maxValue = Math.max(...values, 3)
+  const angleStep = (2 * Math.PI) / 5
+  const startAngle = -Math.PI / 2
+  
+  const getPoint = (index: number, value: number) => {
+    const angle = startAngle + index * angleStep
+    const r = (value / maxValue) * radius
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
+  }
+  
+  const getLabelPoint = (index: number) => {
+    const angle = startAngle + index * angleStep
+    const r = radius + 22
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
+  }
+  
+  const dataPoints = values.map((v, i) => getPoint(i, v))
+  const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  const baselinePoints = Array.from({ length: 5 }, (_, i) => getPoint(i, 1))
+  const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  
+  return (
+    <svg width={size} height={size} className="mx-auto">
+      {[1, 2, 3].map(level => {
+        const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
+        const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+        return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
+      })}
+      {Array.from({ length: 5 }, (_, i) => {
+        const endPoint = getPoint(i, maxValue)
+        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
+      })}
+      <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
+      <path d={pathD} fill="rgba(16, 185, 129, 0.3)" stroke="#10b981" strokeWidth="2" />
+      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#10b981" />)}
+      {labels.map((label, i) => {
+        const lp = getLabelPoint(i)
+        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px' }} className="fill-gray-600">{label}</text>
+      })}
     </svg>
   )
 }
@@ -297,7 +355,8 @@ export default function MapPage() {
       const assistantMsg: ChatMessage = {
         role: 'assistant',
         content: data.explanation,
-        dongInfo: dong
+        dongInfo: dong,
+        clusterInfo: mainCluster
       }
       setChatMessages(prev => [...prev, assistantMsg])
     } catch (err) {
@@ -640,17 +699,21 @@ export default function MapPage() {
               }`}>
                 {msg.role === 'assistant' ? (
                   <div className="prose prose-sm max-w-none">
-                    {msg.dongInfo && (
-                      <div className="mb-3 p-2 bg-white rounded-lg border flex items-start gap-3">
-                        <div className="w-[80px] text-xs space-y-0.5 shrink-0">
-                          <div className="flex justify-between"><span className="text-gray-500">가족</span><span className="font-bold text-blue-600">{msg.dongInfo.가족지수?.toFixed(2)}</span></div>
-                          <div className="flex justify-between"><span className="text-gray-500">생활</span><span className="font-bold text-blue-600">{msg.dongInfo.생활지수?.toFixed(2)}</span></div>
-                          <div className="flex justify-between"><span className="text-gray-500">1인</span><span className="font-bold text-blue-600">{msg.dongInfo['1인지수']?.toFixed(2)}</span></div>
-                          <div className="flex justify-between"><span className="text-gray-500">오피스</span><span className="font-bold text-blue-600">{msg.dongInfo.오피스지수?.toFixed(2)}</span></div>
-                          <div className="flex justify-between"><span className="text-gray-500">건강</span><span className="font-bold text-blue-600">{msg.dongInfo.건강지수?.toFixed(2)}</span></div>
-                        </div>
-                        <div className="flex-1 flex justify-center">
-                          <RadarChart dong={msg.dongInfo} />
+                    {(msg.dongInfo || msg.clusterInfo) && (
+                      <div className="mb-3 p-2 bg-white rounded-lg border">
+                        <div className="flex gap-2">
+                          {msg.dongInfo && (
+                            <div className="flex-1 text-center">
+                              <p className="text-xs font-semibold text-blue-600 mb-1">{msg.dongInfo.행정동}</p>
+                              <RadarChart dong={msg.dongInfo} />
+                            </div>
+                          )}
+                          {msg.clusterInfo && (
+                            <div className="flex-1 text-center">
+                              <p className="text-xs font-semibold text-green-600 mb-1">{msg.clusterInfo.name} 평균</p>
+                              <ClusterRadarChart cluster={msg.clusterInfo} />
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
