@@ -251,6 +251,8 @@ export default function MapPage() {
   const [selectedDongBounds, setSelectedDongBounds] = useState<DongBounds | null>(null)
   const [selectedStrategy, setSelectedStrategy] = useState<number | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
+  const tableContainerRef = useRef<HTMLDivElement>(null)
+  const selectedRowRef = useRef<HTMLTableRowElement>(null)
 
   const STRATEGY_STORE_MAP: Record<string, string[]> = {
     '1인': ['소매', '서비스'],
@@ -297,6 +299,12 @@ export default function MapPage() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
+
+  useEffect(() => {
+    if (selectedDong && selectedRowRef.current) {
+      selectedRowRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }
+  }, [selectedDong])
 
   const visibleStores = useMemo(() => {
     try {
@@ -691,7 +699,12 @@ export default function MapPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredDongs.filter(d => !searchTerm || d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)).slice(0, 100).map(dong => (
-                  <tr key={dong.행정동코드} className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`} onClick={() => handleDongClick(dong)}>
+                  <tr 
+                    key={dong.행정동코드} 
+                    ref={selectedDong?.행정동코드 === dong.행정동코드 ? selectedRowRef : null}
+                    className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`} 
+                    onClick={() => handleDongClick(dong)}
+                  >
                     <td className="px-2 py-1">{dong.시군구}</td>
                     <td className="px-2 py-1 font-medium">{dong.행정동}</td>
                     <td className="px-2 py-1"><span className="px-1.5 py-0.5 text-[10px] rounded-full text-white" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}>{dong.대표특징}</span></td>
