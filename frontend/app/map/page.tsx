@@ -57,9 +57,9 @@ interface ChatMessage {
 }
 
 function RadarChart({ dong }: { dong: Dong }) {
-  const size = 130
+  const size = 180
   const center = size / 2
-  const radius = 45
+  const radius = 60
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -77,94 +77,61 @@ function RadarChart({ dong }: { dong: Dong }) {
   const getPoint = (index: number, value: number) => {
     const angle = startAngle + index * angleStep
     const r = (value / maxValue) * radius
-    return {
-      x: center + r * Math.cos(angle),
-      y: center + r * Math.sin(angle)
-    }
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 20
-    return {
-      x: center + r * Math.cos(angle),
-      y: center + r * Math.sin(angle)
-    }
+    const r = radius + 25
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
   const dataPoints = values.map((v, i) => getPoint(i, v))
   const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
   
-  const gridLevels = [1, 2, 3]
+  const baselinePoints = Array.from({ length: 5 }, (_, i) => getPoint(i, 1))
+  const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
   
   return (
     <svg width={size} height={size} className="mx-auto">
-      {gridLevels.map(level => {
+      {[1, 2, 3].map(level => {
         const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
         const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-        return (
-          <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
-        )
+        return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
       })}
       
       {Array.from({ length: 5 }, (_, i) => {
         const endPoint = getPoint(i, maxValue)
-        return (
-          <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
-        )
+        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
       })}
+      
+      <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
       
       <path d={pathD} fill="rgba(59, 130, 246, 0.3)" stroke="#3b82f6" strokeWidth="2" />
       
-      {dataPoints.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="4" fill="#3b82f6" />
-      ))}
+      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="#3b82f6" />)}
       
       {labels.map((label, i) => {
-        const labelPoint = getLabelPoint(i)
-        return (
-          <text
-            key={i}
-            x={labelPoint.x}
-            y={labelPoint.y}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            className="text-xs fill-gray-600"
-            style={{ fontSize: '11px' }}
-          >
-            {label}
-          </text>
-        )
+        const lp = getLabelPoint(i)
+        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px' }} className="fill-gray-600">{label}</text>
       })}
       
-      {values.map((v, i) => {
-        const p = getPoint(i, v)
-        return (
-          <text
-            key={`val-${i}`}
-            x={p.x}
-            y={p.y - 10}
-            textAnchor="middle"
-            className="text-xs font-bold fill-blue-600"
-            style={{ fontSize: '10px' }}
-          >
-            {v.toFixed(1)}
-          </text>
-        )
-      })}
+      <text x={size - 5} y={size - 5} textAnchor="end" style={{ fontSize: '8px' }} className="fill-orange-500">— 평균(1)</text>
     </svg>
   )
 }
 
-function ZoomHandler({ onZoomChange }: { onZoomChange: (zoom: number) => void }) {
-  const { useMapEvents: useEvents } = require('react-leaflet')
-  useEvents({
-    zoomend: (e: any) => {
-      onZoomChange(e.target.getZoom())
+function ZoomHandlerInner({ onZoomChange }: { onZoomChange: (zoom: number) => void }) {
+  const { useMapEvents } = require('react-leaflet')
+  const map = useMapEvents({
+    zoomend: () => {
+      onZoomChange(map.getZoom())
     }
   })
   return null
 }
+
+const ZoomHandler = dynamic(() => Promise.resolve(ZoomHandlerInner), { ssr: false })
 
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
@@ -181,7 +148,6 @@ export default function MapPage() {
   const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [zoomLevel, setZoomLevel] = useState(11)
-  const [stores, setStores] = useState<Store[]>([])
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -210,16 +176,21 @@ export default function MapPage() {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
 
-  useEffect(() => {
-    if (!geoData || !dongs.length) return
+  const visibleStores = useMemo(() => {
+    if (!geoData || !dongs.length || zoomLevel < 14) return []
     
     const generatedStores: Store[] = []
     const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
     
-    geoData.features.forEach(feature => {
-      const dongName = feature.properties.temp
-      const dong = dongs.find(d => `${d.시군구} ${d.행정동}` === dongName)
-      if (!dong || dong.대표특징 === '소규모(제외)') return
+    const targetDongs = selectedDong 
+      ? [selectedDong] 
+      : (selectedCluster ? dongs.filter(d => d.대표특징 === selectedCluster) : dongs.slice(0, 10))
+    
+    targetDongs.forEach(dong => {
+      if (dong.대표특징 === '소규모(제외)') return
+      
+      const feature = geoData.features.find(f => f.properties.temp === `${dong.시군구} ${dong.행정동}`)
+      if (!feature) return
       
       const coords = feature.geometry.coordinates
       if (!coords || !coords[0]) return
@@ -232,7 +203,7 @@ export default function MapPage() {
         maxLng: Math.max(acc.maxLng, lng)
       }), { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
       
-      const storeCount = Math.min(dong.업소수 || 50, 100)
+      const storeCount = Math.min(dong.업소수 || 30, 50)
       for (let i = 0; i < storeCount; i++) {
         generatedStores.push({
           id: `${dong.행정동코드}-${i}`,
@@ -244,8 +215,8 @@ export default function MapPage() {
       }
     })
     
-    setStores(generatedStores)
-  }, [geoData, dongs])
+    return generatedStores
+  }, [geoData, dongs, zoomLevel, selectedDong, selectedCluster])
 
   const dongMap = useMemo(() => {
     const map = new Map<string, Dong>()
@@ -328,6 +299,7 @@ export default function MapPage() {
       content: inputMessage
     }
     setChatMessages(prev => [...prev, userMsg])
+    const currentMessage = inputMessage
     setInputMessage('')
     setIsTyping(true)
 
@@ -336,9 +308,10 @@ export default function MapPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: inputMessage,
+          message: currentMessage,
           dong: selectedDong,
-          history: chatMessages.slice(-10)
+          history: chatMessages.slice(-10),
+          allDongs: dongs
         })
       })
 
@@ -348,6 +321,20 @@ export default function MapPage() {
       }
 
       const data = await res.json()
+      
+      if (data.foundDong && !selectedDong) {
+        const found = dongs.find(d => d.행정동코드 === data.foundDong.행정동코드)
+        if (found) {
+          setSelectedDong(found)
+          if (data.searchResult) {
+            setChatMessages(prev => [...prev, {
+              role: 'system',
+              content: `🔍 "${data.searchResult.name}" → ${found.시군구} ${found.행정동} 찾음`
+            }])
+          }
+        }
+      }
+      
       const assistantMsg: ChatMessage = {
         role: 'assistant',
         content: data.response
@@ -465,7 +452,7 @@ export default function MapPage() {
               />
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
-            {zoomLevel >= 14 && stores.map(store => (
+            {zoomLevel >= 14 && visibleStores.map(store => (
               <CircleMarker
                 key={store.id}
                 center={[store.lat, store.lng]}
@@ -479,7 +466,7 @@ export default function MapPage() {
           </MapContainer>
           {zoomLevel >= 14 && (
             <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
-              업소 {stores.length.toLocaleString()}개 표시 중
+              업소 {visibleStores.length.toLocaleString()}개 표시 중
             </div>
           )}
           {zoomLevel < 14 && (
@@ -576,30 +563,30 @@ export default function MapPage() {
               </div>
               <span className="text-sm text-gray-500">업소 {selectedDong.업소수?.toLocaleString()}개</span>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="flex-1 space-y-1 text-xs">
-                <div className="flex justify-between items-center py-1 border-b">
+            <div className="flex items-start gap-2">
+              <div className="w-[90px] space-y-0.5 text-xs shrink-0">
+                <div className="flex justify-between py-0.5">
                   <span className="text-gray-500">가족</span>
                   <span className="font-bold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center py-1 border-b">
+                <div className="flex justify-between py-0.5">
                   <span className="text-gray-500">생활</span>
                   <span className="font-bold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center py-1 border-b">
+                <div className="flex justify-between py-0.5">
                   <span className="text-gray-500">1인</span>
                   <span className="font-bold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center py-1 border-b">
+                <div className="flex justify-between py-0.5">
                   <span className="text-gray-500">오피스</span>
                   <span className="font-bold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between items-center py-1">
+                <div className="flex justify-between py-0.5">
                   <span className="text-gray-500">건강</span>
                   <span className="font-bold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span>
                 </div>
               </div>
-              <div className="w-[150px]">
+              <div className="flex-1 flex justify-center">
                 <RadarChart dong={selectedDong} />
               </div>
             </div>
@@ -610,9 +597,10 @@ export default function MapPage() {
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {chatMessages.length === 0 && (
             <div className="text-center text-gray-400 mt-8">
-              <div className="text-4xl mb-4">🗺️</div>
-              <p>지도에서 행정동을 클릭하면</p>
-              <p>AI가 상권을 분석해드립니다</p>
+              <div className="text-4xl mb-4">🏢</div>
+              <p className="font-medium">아파트명이나 동이름을 입력하세요</p>
+              <p className="text-sm mt-1">예: 헬리오시티, 잠실엘스, 여의동</p>
+              <p className="text-xs mt-3">또는 지도에서 행정동을 클릭</p>
             </div>
           )}
           
@@ -675,13 +663,13 @@ export default function MapPage() {
               value={inputMessage}
               onChange={e => setInputMessage(e.target.value)}
               onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
-              placeholder={selectedDong ? "추가 질문을 입력하세요..." : "먼저 행정동을 선택하세요"}
-              disabled={!selectedDong || isTyping}
+              placeholder={selectedDong ? "추가 질문을 입력하세요..." : "아파트명 또는 동이름 입력..."}
+              disabled={isTyping}
               className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
             />
             <button
               onClick={handleSendMessage}
-              disabled={!selectedDong || isTyping || !inputMessage.trim()}
+              disabled={isTyping || !inputMessage.trim()}
               className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
             >
               전송
