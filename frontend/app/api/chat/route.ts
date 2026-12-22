@@ -79,7 +79,8 @@ export async function POST(request: NextRequest) {
     }
 
     const data = await response.json()
-    const responseText = data.content?.[0]?.text || ''
+    const textContent = data.content?.find((c: { type: string }) => c.type === 'text')
+    const responseText = textContent?.text || ''
 
     return NextResponse.json({ response: responseText })
   } catch (error) {

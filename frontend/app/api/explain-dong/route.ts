@@ -86,7 +86,8 @@ ${subCluster ? `- 이름: ${subCluster.name}
     }
 
     const data = await response.json()
-    const explanation = data.content?.[0]?.text || ''
+    const textContent = data.content?.find((c: { type: string }) => c.type === 'text')
+    const explanation = textContent?.text || ''
 
     return NextResponse.json({ explanation })
   } catch (error) {
