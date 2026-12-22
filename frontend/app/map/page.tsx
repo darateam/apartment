@@ -107,21 +107,34 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
-  const dataPoints = values.map((v, i) => getPoint(i, v))
+  const getDataPoint = (index: number, value: number) => {
+    const angle = startAngle + index * angleStep
+    const r = (value / gridMax) * radius
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
+  }
+  
+  const dataPoints = values.map((v, i) => getDataPoint(i, v))
   const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-  const baselinePoints = Array.from({ length: 5 }, (_, i) => getPoint(i, 1))
+  const baselinePoints = Array.from({ length: 5 }, (_, i) => getGridPoint(i, 1))
   const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  
+  const gridMax = Math.max(maxValue, 3)
+  const getGridPoint = (index: number, value: number) => {
+    const angle = startAngle + index * angleStep
+    const r = (value / gridMax) * radius
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
+  }
   
   return (
     <svg width={size} height={size}>
       {[1, 2, 3].map(level => {
-        const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
+        const gridPoints = Array.from({ length: 5 }, (_, i) => getGridPoint(i, level))
         const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-        return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
+        return <path key={level} d={gridPath} fill="none" stroke="#d1d5db" strokeWidth="1" />
       })}
       {Array.from({ length: 5 }, (_, i) => {
-        const endPoint = getPoint(i, maxValue)
-        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
+        const endPoint = getGridPoint(i, gridMax)
+        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#d1d5db" strokeWidth="1" />
       })}
       <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
       <path d={pathD} fill="rgba(59, 130, 246, 0.3)" stroke="#3b82f6" strokeWidth="2" />
