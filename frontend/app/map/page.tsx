@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Dong, CLUSTER_COLORS } from '@/types'
+import { Dong, Cluster, CLUSTER_COLORS } from '@/types'
 
 const MapContainer = dynamic(
   () => import('react-leaflet').then((mod) => mod.MapContainer),
@@ -83,20 +83,144 @@ const SEOUL_DONG_COORDS: Record<string, [number, number]> = {
   "11710540": [37.4843, 127.0478], "11710550": [37.4943, 127.0378], "11710560": [37.4743, 127.0578],
 }
 
+interface ExplainModalProps {
+  dong: Dong | null
+  clusters: Cluster[]
+  onClose: () => void
+}
+
+function ExplainModal({ dong, clusters, onClose }: ExplainModalProps) {
+  const [explanation, setExplanation] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!dong) return
+
+    async function fetchExplanation() {
+      setLoading(true)
+      setError(null)
+      try {
+        const mainCluster = clusters.find(c => c.name === dong.대표특징)
+        const subCluster = clusters.find(c => c.name === dong.보조특징)
+
+        const res = await fetch('/api/explain-dong', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dong, mainCluster, subCluster })
+        })
+
+        if (!res.ok) {
+          const data = await res.json()
+          throw new Error(data.error || '설명 생성 실패')
+        }
+
+        const data = await res.json()
+        setExplanation(data.explanation)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : '오류 발생')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchExplanation()
+  }, [dong, clusters])
+
+  if (!dong) return null
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
+      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-hidden">
+        <div className="flex justify-between items-center p-4 border-b">
+          <h2 className="text-xl font-bold">
+            {dong.시군구} {dong.행정동}
+            <span 
+              className="ml-2 px-2 py-1 text-sm rounded-full text-white"
+              style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}
+            >
+              {dong.대표특징}
+            </span>
+          </h2>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 text-2xl">&times;</button>
+        </div>
+        
+        <div className="p-4 overflow-y-auto max-h-[60vh]">
+          {loading && (
+            <div className="flex items-center justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mr-3"></div>
+              <span>AI가 분석 중입니다...</span>
+            </div>
+          )}
+          
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded p-4 text-red-800">
+              {error}
+            </div>
+          )}
+          
+          {explanation && (
+            <div className="prose prose-sm max-w-none">
+              {explanation.split('\n').map((line, i) => {
+                if (line.startsWith('## ')) {
+                  return <h2 key={i} className="text-xl font-bold mt-4 mb-2">{line.replace('## ', '')}</h2>
+                }
+                if (line.startsWith('**') && line.endsWith('**')) {
+                  return <p key={i} className="font-bold mt-3">{line.replace(/\*\*/g, '')}</p>
+                }
+                if (line.startsWith('1. ') || line.startsWith('2. ') || line.startsWith('3. ')) {
+                  return <p key={i} className="font-semibold mt-3 text-blue-800">{line}</p>
+                }
+                if (line.startsWith('   - ')) {
+                  return <p key={i} className="ml-4 text-gray-700">{line.replace('   - ', '• ')}</p>
+                }
+                if (line.trim()) {
+                  return <p key={i} className="my-1">{line}</p>
+                }
+                return null
+              })}
+            </div>
+          )}
+        </div>
+        
+        <div className="p-4 border-t bg-gray-50 flex justify-between">
+          <a 
+            href={`/dong/${dong.행정동코드}`}
+            className="text-blue-600 hover:underline"
+          >
+            상세 페이지로 이동 →
+          </a>
+          <button 
+            onClick={onClose}
+            className="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300"
+          >
+            닫기
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
+  const [clusters, setClusters] = useState<Cluster[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCluster, setSelectedCluster] = useState<string>('')
   const [mounted, setMounted] = useState(false)
+  const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
 
   useEffect(() => {
     setMounted(true)
     async function loadData() {
       try {
         await fetch('/api/sample')
-        const res = await fetch('/api/results/sample/dongs')
-        const data = await res.json()
-        setDongs(data)
+        const [dongsRes, clustersRes] = await Promise.all([
+          fetch('/api/results/sample/dongs'),
+          fetch('/api/results/sample/clusters')
+        ])
+        setDongs(await dongsRes.json())
+        setClusters(await clustersRes.json())
       } catch (err) {
         console.error('데이터 로드 실패:', err)
       } finally {
@@ -114,7 +238,7 @@ export default function MapPage() {
     )
   }
 
-  const clusters = [...new Set(dongs.map(d => d.대표특징))].filter(c => c !== '소규모(제외)')
+  const clusterNames = [...new Set(dongs.map(d => d.대표특징))].filter(c => c !== '소규모(제외)')
 
   const filteredDongs = selectedCluster 
     ? dongs.filter(d => d.대표특징 === selectedCluster)
@@ -140,7 +264,7 @@ export default function MapPage() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">지도</h1>
           <p className="mt-2 text-gray-600">
-            행정동별 군집을 지도에 표시합니다. 점을 클릭하면 상세 정보를 볼 수 있습니다.
+            행정동을 클릭하면 AI가 해당 동의 특징과 전략을 분석합니다.
           </p>
         </div>
       </div>
@@ -154,7 +278,7 @@ export default function MapPage() {
           >
             전체
           </button>
-          {clusters.map(cluster => (
+          {clusterNames.map(cluster => (
             <button
               key={cluster}
               onClick={() => setSelectedCluster(cluster)}
@@ -195,6 +319,9 @@ export default function MapPage() {
                 weight={2}
                 opacity={1}
                 fillOpacity={0.8}
+                eventHandlers={{
+                  click: () => setSelectedDong(dong)
+                }}
               >
                 <Popup>
                   <div className="text-sm">
@@ -209,12 +336,12 @@ export default function MapPage() {
                       {' '}{dong['대표특징 강도 해석']}
                     </p>
                     <p className="text-gray-600">업소 {dong.업소수?.toLocaleString()}개</p>
-                    <a 
-                      href={`/dong/${dong.행정동코드}`}
-                      className="text-blue-600 hover:underline"
+                    <button 
+                      onClick={() => setSelectedDong(dong)}
+                      className="text-blue-600 hover:underline mt-1"
                     >
-                      상세 보기 →
-                    </a>
+                      AI 분석 보기 →
+                    </button>
                   </div>
                 </Popup>
               </CircleMarker>
@@ -226,7 +353,7 @@ export default function MapPage() {
       <div className="bg-white rounded-lg shadow p-4">
         <h2 className="font-semibold mb-2">범례</h2>
         <div className="flex flex-wrap gap-4">
-          {clusters.map(cluster => (
+          {clusterNames.map(cluster => (
             <div key={cluster} className="flex items-center gap-2">
               <div 
                 className="w-4 h-4 rounded-full"
@@ -237,6 +364,14 @@ export default function MapPage() {
           ))}
         </div>
       </div>
+
+      {selectedDong && (
+        <ExplainModal 
+          dong={selectedDong} 
+          clusters={clusters}
+          onClose={() => setSelectedDong(null)} 
+        />
+      )}
     </div>
   )
 }
