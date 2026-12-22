@@ -128,7 +128,6 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
       })}
       <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
       <path d={pathD} fill="rgba(59, 130, 246, 0.3)" stroke="#3b82f6" strokeWidth="2" />
-      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#3b82f6" />)}
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
         return (
