@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Cluster, CLUSTER_COLORS } from '@/types'
+import Header from '@/components/Header'
 
 const CLUSTER_DESCRIPTIONS: Record<string, string> = {
   '1인·청년 주거': '원룸, 고시원, 오피스텔이 밀집한 1인 가구 중심 거주지역. 대학가, 역세권에 많다.',
@@ -82,8 +83,34 @@ function BarChart({ cluster }: { cluster: Cluster }) {
   )
 }
 
+interface KComparison {
+  k: number
+  silhouette: number
+  davies_bouldin: number
+  stability_ari: number
+  min_cluster_size: number
+  weakest_cluster_silhouette: number
+  distinct_pairs: string
+}
+
+interface DongData {
+  행정동코드: string
+  시군구: string
+  행정동: string
+  업소수: number
+  대표특징: string
+  보조특징: string
+  가족지수: number
+  생활지수: number
+  '1인지수': number
+  오피스지수: number
+  건강지수: number
+}
+
 export default function ClustersPage() {
   const [clusters, setClusters] = useState<Cluster[]>([])
+  const [dongs, setDongs] = useState<DongData[]>([])
+  const [kComparison, setKComparison] = useState<KComparison[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCluster, setSelectedCluster] = useState<string | null>(null)
 
@@ -91,8 +118,14 @@ export default function ClustersPage() {
     async function loadData() {
       try {
         await fetch('/api/sample')
-        const res = await fetch('/api/results/sample/clusters')
-        setClusters(await res.json())
+        const [clustersRes, dongsRes, kRes] = await Promise.all([
+          fetch('/api/results/sample/clusters'),
+          fetch('/api/results/sample/dongs'),
+          fetch('/api/results/sample/k_comparison')
+        ])
+        setClusters(await clustersRes.json())
+        setDongs(await dongsRes.json())
+        try { setKComparison(await kRes.json()) } catch {}
       } catch (err) {
         console.error('데이터 로드 실패:', err)
       } finally {
@@ -110,10 +143,12 @@ export default function ClustersPage() {
   const totalStores = clusters.reduce((sum, c) => sum + c.store_sum, 0)
 
   return (
-    <div className="space-y-6">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">서울시 상권 군집 분석</h1>
-        <p className="text-gray-600">소상공인시장진흥공단 상가정보 기반 행정동별 상권 성격을 5개 군집으로 분류</p>
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <main className="p-6 space-y-6">
+        <div className="text-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">서울시 상권 군집 분석</h1>
+          <p className="text-gray-600">소상공인시장진흥공단 상가정보 기반 행정동별 상권 성격을 5개 군집으로 분류</p>
         <div className="flex justify-center gap-6 mt-4 text-sm text-gray-500">
           <span>총 <strong className="text-gray-900">{totalDongs}</strong>개 동</span>
           <span>총 <strong className="text-gray-900">{totalStores.toLocaleString()}</strong>개 업소</span>
@@ -257,22 +292,191 @@ export default function ClustersPage() {
         ))}
       </div>
 
+      {/* 분석 방법론 */}
       <div className="bg-white rounded-lg shadow p-6 mt-8">
-        <h2 className="text-xl font-bold text-gray-900 mb-4">군집 분류 방법론</h2>
-        <div className="prose prose-sm max-w-none text-gray-600">
-          <p>
-            소상공인시장진흥공단의 상가(상권)정보 약 55만 건을 행정동별로 집계하고, 
-            업종별 비중을 5개 소비자 유형(가족, 생활, 1인, 오피스, 건강)으로 그룹화하여 지수를 산출했습니다.
-          </p>
-          <p className="mt-2">
-            K-평균 군집화(K=5)를 적용하여 유사한 상권 성격을 가진 행정동을 분류하고, 
-            각 군집의 중앙값 지수와 업종 비중을 기준으로 군집명을 부여했습니다.
-          </p>
-          <p className="mt-2">
-            <strong>지수 1 = 서울시 평균</strong>입니다. 지수가 2이면 평균의 2배, 0.5이면 절반 수준입니다.
-          </p>
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">분석 방법론</h2>
+        
+        {/* 1. 지수 계산 과정 */}
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-sm flex items-center justify-center">1</span>
+            지수 계산 과정
+          </h3>
+          <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 space-y-2">
+            <p><strong>데이터:</strong> 소상공인시장진흥공단 상가(상권)정보 약 55만 건 (서울시 전체)</p>
+            <p><strong>집계 단위:</strong> 행정동 (424개)</p>
+            <p><strong>업종 분류:</strong> 세부업종을 5개 소비자 유형으로 그룹화</p>
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mt-3">
+              <div className="bg-white p-2 rounded border">
+                <div className="font-semibold text-orange-600">가족지수</div>
+                <div className="text-xs text-gray-500">학원, 소아과, 키즈카페, 문구점 등</div>
+              </div>
+              <div className="bg-white p-2 rounded border">
+                <div className="font-semibold text-green-600">생활지수</div>
+                <div className="text-xs text-gray-500">슈퍼, 미용실, 세탁소, 철물점 등</div>
+              </div>
+              <div className="bg-white p-2 rounded border">
+                <div className="font-semibold text-cyan-600">1인지수</div>
+                <div className="text-xs text-gray-500">편의점, 코인세탁, 원룸중개 등</div>
+              </div>
+              <div className="bg-white p-2 rounded border">
+                <div className="font-semibold text-blue-600">오피스지수</div>
+                <div className="text-xs text-gray-500">사무실, 복사점, 커피전문점 등</div>
+              </div>
+              <div className="bg-white p-2 rounded border">
+                <div className="font-semibold text-red-600">건강지수</div>
+                <div className="text-xs text-gray-500">약국, 병원, 헬스장, 필라테스 등</div>
+              </div>
+            </div>
+            <p className="mt-3"><strong>계산 방식:</strong> 각 동의 업종별 비중을 서울 평균으로 나누어 지수화 (평균=1)</p>
+          </div>
         </div>
+
+        {/* 2. 군집화 과정 */}
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-sm flex items-center justify-center">2</span>
+            군집화 과정
+          </h3>
+          <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-600 space-y-2">
+            <p><strong>알고리즘:</strong> K-평균 군집화 (K-Means Clustering)</p>
+            <p><strong>입력 변수:</strong> 5개 지수 (가족, 생활, 1인, 오피스, 건강) + 5개 업종 비중</p>
+            <p><strong>전처리:</strong> StandardScaler로 변수 표준화 (평균=0, 표준편차=1)</p>
+            <p><strong>군집 수:</strong> k=3~7 비교 후 k=5 선택 (아래 검증 결과 참조)</p>
+            <p><strong>군집명:</strong> 각 군집의 중앙값 지수를 기준으로 성격 부여</p>
+          </div>
+        </div>
+
+        {/* 3. 분석 종류 */}
+        <div className="mb-8">
+          <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-sm flex items-center justify-center">3</span>
+            분석 종류
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h4 className="font-semibold text-gray-800 mb-2">📊 기술 통계 분석</h4>
+              <p className="text-sm text-gray-600">행정동별 업소 수, 업종 비중, 지수 분포 계산</p>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h4 className="font-semibold text-gray-800 mb-2">🔬 군집 분석</h4>
+              <p className="text-sm text-gray-600">K-평균 알고리즘으로 유사 상권 성격 행정동 분류</p>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4">
+              <h4 className="font-semibold text-gray-800 mb-2">✅ 군집 검증</h4>
+              <p className="text-sm text-gray-600">실루엣 점수, DB 지수, 안정성(ARI)으로 품질 평가</p>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. k 검증 결과 */}
+        {kComparison.length > 0 && (
+          <div className="mb-8">
+            <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-sm flex items-center justify-center">4</span>
+              왜 5개 군집인가? (k 검증 결과)
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="bg-gray-100">
+                    <th className="px-3 py-2 text-left font-semibold">k</th>
+                    <th className="px-3 py-2 text-right font-semibold">실루엣 ↑</th>
+                    <th className="px-3 py-2 text-right font-semibold">DB 지수 ↓</th>
+                    <th className="px-3 py-2 text-right font-semibold">안정성(ARI) ↑</th>
+                    <th className="px-3 py-2 text-right font-semibold">최소 군집</th>
+                    <th className="px-3 py-2 text-right font-semibold">약한 군집</th>
+                    <th className="px-3 py-2 text-right font-semibold">구분 쌍</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kComparison.map(row => (
+                    <tr key={row.k} className={row.k === 5 ? 'bg-blue-50 font-semibold' : 'hover:bg-gray-50'}>
+                      <td className="px-3 py-2 border-t">
+                        k={row.k}
+                        {row.k === 5 && <span className="ml-2 text-xs bg-blue-500 text-white px-2 py-0.5 rounded">선택</span>}
+                      </td>
+                      <td className="px-3 py-2 border-t text-right">{row.silhouette.toFixed(3)}</td>
+                      <td className="px-3 py-2 border-t text-right">{row.davies_bouldin.toFixed(3)}</td>
+                      <td className="px-3 py-2 border-t text-right">{row.stability_ari.toFixed(3)}</td>
+                      <td className="px-3 py-2 border-t text-right">{row.min_cluster_size}개</td>
+                      <td className="px-3 py-2 border-t text-right">{row.weakest_cluster_silhouette.toFixed(3)}</td>
+                      <td className="px-3 py-2 border-t text-right">{row.distinct_pairs}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <h4 className="font-semibold text-blue-800 mb-2">💡 k=5 선택 이유</h4>
+              <ul className="text-sm text-blue-700 space-y-1">
+                <li>• <strong>DB 지수 최저 (1.323)</strong>: 군집 간 분리가 가장 명확</li>
+                <li>• <strong>실루엣 점수 양호 (0.214)</strong>: k=3 다음으로 높은 응집도</li>
+                <li>• <strong>적절한 세분화</strong>: k=3은 너무 단순, k=6~7은 과도한 분할</li>
+                <li>• <strong>해석 가능성</strong>: 가족/오피스/혼합/생활/1인·청년으로 명확 구분</li>
+              </ul>
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* 전체 데이터 표 */}
+      <div className="bg-white rounded-lg shadow p-6 mt-8">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-2xl font-bold text-gray-900">전체 행정동 데이터</h2>
+          <a 
+            href="/api/export/sample" 
+            download 
+            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2"
+          >
+            📥 CSV 다운로드
+          </a>
+        </div>
+        <div className="overflow-x-auto max-h-96">
+          <table className="w-full text-xs border-collapse">
+            <thead className="bg-gray-100 sticky top-0">
+              <tr>
+                <th className="px-2 py-2 text-left font-semibold">시군구</th>
+                <th className="px-2 py-2 text-left font-semibold">행정동</th>
+                <th className="px-2 py-2 text-right font-semibold">업소수</th>
+                <th className="px-2 py-2 text-left font-semibold">대표특징</th>
+                <th className="px-2 py-2 text-left font-semibold">보조특징</th>
+                <th className="px-2 py-2 text-right font-semibold">가족</th>
+                <th className="px-2 py-2 text-right font-semibold">생활</th>
+                <th className="px-2 py-2 text-right font-semibold">1인</th>
+                <th className="px-2 py-2 text-right font-semibold">오피스</th>
+                <th className="px-2 py-2 text-right font-semibold">건강</th>
+              </tr>
+            </thead>
+            <tbody>
+              {dongs.slice(0, 100).map((dong, i) => (
+                <tr key={dong.행정동코드 || i} className="hover:bg-gray-50 border-t">
+                  <td className="px-2 py-1">{dong.시군구}</td>
+                  <td className="px-2 py-1 font-medium">{dong.행정동}</td>
+                  <td className="px-2 py-1 text-right">{dong.업소수?.toLocaleString()}</td>
+                  <td className="px-2 py-1">
+                    <span className="px-1.5 py-0.5 rounded text-white text-[10px]" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#888' }}>
+                      {dong.대표특징}
+                    </span>
+                  </td>
+                  <td className="px-2 py-1">
+                    <span className="px-1.5 py-0.5 rounded text-white text-[10px]" style={{ backgroundColor: CLUSTER_COLORS[dong.보조특징] || '#888' }}>
+                      {dong.보조특징}
+                    </span>
+                  </td>
+                  <td className="px-2 py-1 text-right">{dong.가족지수?.toFixed(2)}</td>
+                  <td className="px-2 py-1 text-right">{dong.생활지수?.toFixed(2)}</td>
+                  <td className="px-2 py-1 text-right">{dong['1인지수']?.toFixed(2)}</td>
+                  <td className="px-2 py-1 text-right">{dong.오피스지수?.toFixed(2)}</td>
+                  <td className="px-2 py-1 text-right">{dong.건강지수?.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-gray-500 mt-2">* 상위 100개 동만 표시. 전체 데이터는 CSV 다운로드</p>
+      </div>
+      </main>
     </div>
   )
 }

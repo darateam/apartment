@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { Dong, Cluster, CLUSTER_COLORS, CLUSTER_DESCRIPTIONS } from '@/types'
+import Header from '@/components/Header'
 
 const MapContainer = dynamic(
   () => import('react-leaflet').then((mod) => mod.MapContainer),
@@ -299,6 +300,16 @@ export default function MapPage() {
   const [showChat, setShowChat] = useState(false)
   const [selectedDongBounds, setSelectedDongBounds] = useState<DongBounds | null>(null)
   const [selectedStrategy, setSelectedStrategy] = useState<number | null>(null)
+  const [apartmentSearch, setApartmentSearch] = useState('')
+  const [apartmentResults, setApartmentResults] = useState<Array<{
+    apartmentName: string
+    dongCode: string
+    dongName: string
+    sigungu: string
+    stores: number
+    sharePct: number
+    address?: string
+  }>>([])
   const chatEndRef = useRef<HTMLDivElement>(null)
   const tableContainerRef = useRef<HTMLDivElement>(null)
   const selectedRowRef = useRef<HTMLTableRowElement>(null)
@@ -652,6 +663,29 @@ export default function MapPage() {
     }
   }
 
+  const handleApartmentSearch = async (query: string) => {
+    if (query.length < 2) {
+      setApartmentResults([])
+      return
+    }
+    try {
+      const res = await fetch(`/api/search-apartment?q=${encodeURIComponent(query)}`)
+      const data = await res.json()
+      setApartmentResults(data.results || [])
+    } catch {
+      setApartmentResults([])
+    }
+  }
+
+  const handleApartmentSelect = (apt: { dongCode: string }) => {
+    const dong = dongs.find(d => d.행정동코드 === apt.dongCode)
+    if (dong) {
+      handleDongClick(dong)
+    }
+    setApartmentSearch('')
+    setApartmentResults([])
+  }
+
   const handleSearch = async () => {
     if (!searchTerm.trim() || searchLoading) return
     
@@ -740,24 +774,59 @@ export default function MapPage() {
   }
 
   if (!mounted || loading) {
-    return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div></div>
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <Header />
+        <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div></div>
+      </div>
+    )
   }
 
   return (
-    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-110px)] gap-3">
-      {/* 왼쪽: 지도 + 표 (데스크톱) / 지도만 (모바일) */}
-      <div className="w-full lg:w-[55%] flex flex-col space-y-2 order-1">
-        <div className="bg-white rounded-lg shadow p-1.5">
-          <div className="flex flex-wrap gap-1.5 items-center">
-            <span className="text-xs text-gray-500">필터:</span>
-            <button onClick={() => setSelectedCluster('')} className={`px-2 py-0.5 rounded-full text-xs ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
-            {clusterNames.map(cluster => (
-              <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-2 py-0.5 rounded-full text-xs text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
-            ))}
-          </div>
-        </div>
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <main className="p-3">
+        <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-110px)] gap-3">
+          {/* 왼쪽: 지도 + 표 (데스크톱) / 지도만 (모바일) */}
+          <div className="w-full lg:w-[55%] flex flex-col space-y-2 order-1">
+            <div className="bg-white rounded-lg shadow p-1.5 relative">
+              <div className="flex flex-wrap gap-1.5 items-center mb-2">
+                <span className="text-xs text-gray-500">필터:</span>
+                <button onClick={() => setSelectedCluster('')} className={`px-2 py-0.5 rounded-full text-xs ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
+                {clusterNames.map(cluster => (
+                  <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-2 py-0.5 rounded-full text-xs text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 relative">
+                <span className="text-xs text-gray-500 shrink-0">🏠 아파트/주소:</span>
+                <div className="flex-1 relative">
+                  <input
+                    type="text"
+                    placeholder="아파트명 또는 주소 검색"
+                    value={apartmentSearch}
+                    onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
+                    className="w-full px-2 py-1 text-xs border rounded"
+                  />
+                  {apartmentResults.length > 0 && apartmentSearch && (
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-[1000] max-h-64 overflow-auto">
+                      {apartmentResults.map((apt, i) => (
+                        <button
+                          key={`${apt.dongCode}-${apt.apartmentName}-${i}`}
+                          onClick={() => handleApartmentSelect(apt)}
+                          className="w-full px-3 py-2 text-left hover:bg-blue-50 border-b last:border-b-0 text-xs"
+                        >
+                          <div className="font-medium text-gray-800">{apt.apartmentName}</div>
+                          <div className="text-gray-500">{apt.sigungu} {apt.dongName} · 업소 {apt.stores}개 ({apt.sharePct}%)</div>
+                          {apt.address && <div className="text-gray-400 text-[10px]">{apt.address}</div>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '450px' }}>
+            <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '450px' }}>
           <MapContainer center={[37.5665, 126.9780]} zoom={11} style={{ height: '100%', width: '100%' }}>
             <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {filteredGeoData && (
@@ -917,13 +986,6 @@ export default function MapPage() {
                     </ToggleSection>
                   ))}
 
-                  {/* 종합 요약 */}
-                  {parseAnalysisText(analysisResult).summary && (
-                    <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <p className="text-xs font-semibold text-blue-700 mb-1">📌 종합 전략 방향</p>
-                      <p className="text-sm text-gray-700">{parseAnalysisText(analysisResult).summary}</p>
-                    </div>
-                  )}
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
@@ -994,6 +1056,8 @@ export default function MapPage() {
           </div>
         </div>
       )}
+        </div>
+      </main>
     </div>
   )
 }
