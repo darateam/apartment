@@ -1,23 +1,71 @@
 'use client'
 
 import { Cluster, CLUSTER_COLORS, CLUSTER_DESCRIPTIONS } from '@/types'
-import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, ReferenceLine } from 'recharts'
 
 interface Props {
   cluster: Cluster
 }
 
+function ClusterRadarChart({ cluster, color }: { cluster: Cluster, color: string }) {
+  const size = 100
+  const center = size / 2
+  const radius = 35
+  
+  const labels = ['가족', '생활', '1인', '오피스', '건강']
+  const values = [
+    cluster.median_index?.가족지수 || 0,
+    cluster.median_index?.생활지수 || 0,
+    cluster.median_index?.['1인지수'] || 0,
+    cluster.median_index?.오피스지수 || 0,
+    cluster.median_index?.건강지수 || 0
+  ]
+  
+  const maxValue = Math.max(...values, 2.5)
+  const angleStep = (2 * Math.PI) / 5
+  const startAngle = -Math.PI / 2
+  
+  const getPoint = (index: number, value: number) => {
+    const angle = startAngle + index * angleStep
+    const r = (value / maxValue) * radius
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
+  }
+  
+  const getLabelPoint = (index: number) => {
+    const angle = startAngle + index * angleStep
+    const r = radius + 12
+    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
+  }
+  
+  const dataPoints = values.map((v, i) => getPoint(i, v))
+  const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  const baselinePoints = Array.from({ length: 5 }, (_, i) => getPoint(i, 1))
+  const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  
+  return (
+    <svg width={size} height={size}>
+      {[1, 2].map(level => {
+        const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
+        const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+        return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
+      })}
+      {Array.from({ length: 5 }, (_, i) => {
+        const endPoint = getPoint(i, maxValue)
+        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
+      })}
+      <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="1.5" strokeDasharray="3,2" opacity="0.7" />
+      <path d={pathD} fill={`${color}40`} stroke={color} strokeWidth="2" />
+      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="2.5" fill={color} />)}
+      {labels.map((label, i) => {
+        const lp = getLabelPoint(i)
+        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '8px' }} className="fill-gray-500">{label}</text>
+      })}
+    </svg>
+  )
+}
+
 export default function ClusterCard({ cluster }: Props) {
   const color = CLUSTER_COLORS[cluster.name] || '#607D8B'
   const description = CLUSTER_DESCRIPTIONS[cluster.name] || ''
-
-  const indexData = [
-    { name: '가족', value: cluster.median_index.가족지수 },
-    { name: '생활', value: cluster.median_index.생활지수 },
-    { name: '1인', value: cluster.median_index['1인지수'] },
-    { name: '오피스', value: cluster.median_index.오피스지수 },
-    { name: '건강', value: cluster.median_index.건강지수 },
-  ]
 
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
@@ -35,21 +83,18 @@ export default function ClusterCard({ cluster }: Props) {
           </span>
         </div>
 
-        <div className="mt-4">
-          <p className="text-xs text-gray-500 mb-1">지수 중앙값 (1 = 평균)</p>
-          <div className="h-24">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={indexData} layout="vertical">
-                <XAxis type="number" domain={[0, 2.5]} tick={{ fontSize: 10 }} />
-                <YAxis dataKey="name" type="category" width={40} tick={{ fontSize: 10 }} />
-                <ReferenceLine x={1} stroke="#999" strokeDasharray="3 3" />
-                <Bar dataKey="value" fill={color} radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+        <div className="mt-3 flex items-center gap-3">
+          <ClusterRadarChart cluster={cluster} color={color} />
+          <div className="text-[10px] text-gray-500">
+            <div>가족: {cluster.median_index.가족지수.toFixed(1)}</div>
+            <div>생활: {cluster.median_index.생활지수.toFixed(1)}</div>
+            <div>1인: {cluster.median_index['1인지수'].toFixed(1)}</div>
+            <div>오피스: {cluster.median_index.오피스지수.toFixed(1)}</div>
+            <div>건강: {cluster.median_index.건강지수.toFixed(1)}</div>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
           <div className="bg-gray-50 rounded p-2">
             <p className="text-gray-500">업소 수</p>
             <p className="font-semibold">{cluster.store_sum.toLocaleString()}개</p>
@@ -68,7 +113,7 @@ export default function ClusterCard({ cluster }: Props) {
           </div>
         </div>
 
-        <div className="mt-4 text-xs">
+        <div className="mt-3 text-xs">
           <p className="text-gray-500 mb-1">대표 동</p>
           <p className="text-gray-700">{cluster.top_dongs.slice(0, 4).join(', ')}</p>
         </div>

@@ -150,12 +150,12 @@ function ToggleSection({ title, children, defaultOpen = false }: { title: string
     <div className="border-b border-gray-100">
       <button 
         onClick={() => setIsOpen(!isOpen)} 
-        className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-50"
+        className="w-full flex items-center justify-between py-2 text-left hover:bg-gray-50"
       >
-        <span className="font-semibold text-blue-700">{title}</span>
-        <span className="text-gray-400">{isOpen ? '▲' : '▼'}</span>
+        <span className="font-semibold text-xs text-blue-700">{title}</span>
+        <span className="text-gray-400 text-xs">{isOpen ? '▲' : '▼'}</span>
       </button>
-      {isOpen && <div className="pb-3 pl-4 text-sm text-gray-700">{children}</div>}
+      {isOpen && <div className="pb-2 pl-3 text-xs text-gray-700">{children}</div>}
     </div>
   )
 }
@@ -240,15 +240,34 @@ export default function MapPage() {
       
       if (bounds.minLat === 90) return []
       
+      const isPointInPolygon = (lat: number, lng: number, poly: number[][]) => {
+        let inside = false
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const [xi, yi] = [poly[i][0], poly[i][1]]
+          const [xj, yj] = [poly[j][0], poly[j][1]]
+          if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) {
+            inside = !inside
+          }
+        }
+        return inside
+      }
+      
       const storeCount = dong.업소수 || 100
-      for (let i = 0; i < storeCount; i++) {
-        generatedStores.push({
-          id: `${dong.행정동코드}-${i}`,
-          lat: bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat),
-          lng: bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng),
-          dongCode: dong.행정동코드,
-          type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
-        })
+      let generated = 0
+      let attempts = 0
+      while (generated < storeCount && attempts < storeCount * 3) {
+        const lat = bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat)
+        const lng = bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng)
+        attempts++
+        if (isPointInPolygon(lat, lng, polygon)) {
+          generatedStores.push({
+            id: `${dong.행정동코드}-${generated}`,
+            lat, lng,
+            dongCode: dong.행정동코드,
+            type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
+          })
+          generated++
+        }
       }
       
       return generatedStores
@@ -569,21 +588,21 @@ export default function MapPage() {
                 <div>
                   {parseAnalysis(analysisResult).map((section, i) => (
                     section.title === '한 줄 정의' ? (
-                      <div key={i} className="py-3 border-b border-gray-100">
-                        <p className="text-sm font-semibold text-blue-800 mb-1">한 줄 정의</p>
-                        <p className="text-gray-700">{section.feature}</p>
+                      <div key={i} className="py-2 border-b border-gray-100">
+                        <p className="text-xs font-semibold text-blue-800 mb-1">한 줄 정의</p>
+                        <p className="text-xs text-gray-700">{section.feature}</p>
                       </div>
                     ) : section.title === '종합 전략' || section.title === '확인할 것' ? (
-                      <div key={i} className="py-3 border-b border-gray-100">
-                        <p className="text-sm font-semibold text-blue-800 mb-1">{section.title}</p>
-                        <p className="text-gray-700 whitespace-pre-line">{section.feature}</p>
+                      <div key={i} className="py-2 border-b border-gray-100">
+                        <p className="text-xs font-semibold text-blue-800 mb-1">{section.title}</p>
+                        <p className="text-xs text-gray-700 whitespace-pre-line">{section.feature}</p>
                       </div>
                     ) : (
                       <ToggleSection key={i} title={section.title}>
-                        {section.feature && <p className="mb-2"><span className="text-gray-500">특징:</span> {section.feature}</p>}
-                        {section.strategy && <p className="mb-2 bg-blue-50 p-2 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
-                        {section.evidence && <p className="mb-2 text-gray-500 text-xs">근거: {section.evidence}</p>}
-                        {section.hypothesis && <p className="text-orange-600 text-xs italic">{section.hypothesis}</p>}
+                        {section.feature && <p className="mb-1 text-xs"><span className="text-gray-500">특징:</span> {section.feature}</p>}
+                        {section.strategy && <p className="mb-1 text-xs bg-blue-50 p-1.5 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
+                        {section.evidence && <p className="mb-1 text-gray-500 text-[10px]">근거: {section.evidence}</p>}
+                        {section.hypothesis && <p className="text-orange-600 text-[10px] italic">{section.hypothesis}</p>}
                       </ToggleSection>
                     )
                   ))}
@@ -611,7 +630,7 @@ export default function MapPage() {
 
       {/* 채팅 팝업 */}
       {showChat && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 bg-black/50 z-[9999] flex items-center justify-center">
           <div className="bg-white rounded-lg shadow-2xl w-[400px] h-[600px] flex flex-col">
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-lg flex items-center justify-between">
               <div><h2 className="text-lg font-bold text-white">AI 챗봇</h2><p className="text-blue-100 text-sm">아파트명이나 동이름으로 검색</p></div>
