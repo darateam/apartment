@@ -101,6 +101,15 @@ function getClusterByName(clusters: ClusterData[], name: string): ClusterData | 
   return clusters.find(c => c.name === name)
 }
 
+function findDetailsByName(details: Record<string, DongDetails>, sigungu: string, dong: string): DongDetails | undefined {
+  for (const [, detail] of Object.entries(details)) {
+    if (detail.시군구 === sigungu && detail.행정동 === dong) {
+      return detail
+    }
+  }
+  return undefined
+}
+
 function getDongSummary(
   dongs: DongData[],
   clusters: ClusterData[],
@@ -122,9 +131,12 @@ function getDongSummary(
   return result
 }
 
-function getDongCategories(details: Record<string, DongDetails>, dongCode: string, topN = 15) {
-  const d = details[dongCode]
-  if (!d) return { error: `행정동코드 ${dongCode} 상세정보 없음` }
+function getDongCategories(details: Record<string, DongDetails>, dongCode: string, sigungu?: string, dong?: string, topN = 15) {
+  let d = details[dongCode]
+  if (!d && sigungu && dong) {
+    d = findDetailsByName(details, sigungu, dong)
+  }
+  if (!d) return { error: `${sigungu || ''} ${dong || dongCode} 상세정보 없음` }
   
   return {
     total_stores: d.total_stores,
@@ -134,9 +146,12 @@ function getDongCategories(details: Record<string, DongDetails>, dongCode: strin
   }
 }
 
-function getDongBuildings(details: Record<string, DongDetails>, dongCode: string, topN = 8) {
-  const d = details[dongCode]
-  if (!d) return { error: `행정동코드 ${dongCode} 상세정보 없음` }
+function getDongBuildings(details: Record<string, DongDetails>, dongCode: string, sigungu?: string, dong?: string, topN = 8) {
+  let d = details[dongCode]
+  if (!d && sigungu && dong) {
+    d = findDetailsByName(details, sigungu, dong)
+  }
+  if (!d) return { error: `${sigungu || ''} ${dong || dongCode} 상세정보 없음` }
   
   return {
     total_stores: d.total_stores,
@@ -150,10 +165,15 @@ function getNeighborDongs(
   dongs: DongData[],
   details: Record<string, DongDetails>,
   dongCode: string,
+  sigungu?: string,
+  dong?: string,
   n = 5
 ) {
-  const d = details[dongCode]
-  if (!d || !d.center) return { error: `행정동코드 ${dongCode} 중심점 없음` }
+  let d = details[dongCode]
+  if (!d && sigungu && dong) {
+    d = findDetailsByName(details, sigungu, dong)
+  }
+  if (!d || !d.center) return { error: `${sigungu || ''} ${dong || dongCode} 중심점 없음` }
   
   const center = d.center
   const distances: { code: string; km: number }[] = []
@@ -241,17 +261,22 @@ function callTool(
   args: Record<string, unknown>,
   dongs: DongData[],
   clusters: ClusterData[],
-  details: Record<string, DongDetails>
+  details: Record<string, DongDetails>,
+  currentDong?: DongData
 ): unknown {
+  const dongCode = args.dong_code as string
+  const sigungu = currentDong?.시군구
+  const dongName = currentDong?.행정동
+  
   switch (toolName) {
     case 'get_dong_summary':
-      return getDongSummary(dongs, clusters, args.dong_code as string)
+      return getDongSummary(dongs, clusters, dongCode)
     case 'get_dong_categories':
-      return getDongCategories(details, args.dong_code as string, (args.top_n as number) || 15)
+      return getDongCategories(details, dongCode, sigungu, dongName, (args.top_n as number) || 15)
     case 'get_dong_buildings':
-      return getDongBuildings(details, args.dong_code as string, (args.top_n as number) || 8)
+      return getDongBuildings(details, dongCode, sigungu, dongName, (args.top_n as number) || 8)
     case 'get_neighbor_dongs':
-      return getNeighborDongs(dongs, details, args.dong_code as string, (args.n as number) || 5)
+      return getNeighborDongs(dongs, details, dongCode, sigungu, dongName, (args.n as number) || 5)
     default:
       return { error: `알 수 없는 도구 ${toolName}` }
   }
@@ -380,7 +405,7 @@ async function runAgentLoop(
     const toolResults: unknown[] = []
     for (const block of data.content) {
       if (block.type === 'tool_use') {
-        const result = callTool(block.name, block.input, dongs, clusters, details)
+        const result = callTool(block.name, block.input, dongs, clusters, details, dong)
         const resultStr = JSON.stringify(result)
         evidence.push(resultStr)
         toolResults.push({
