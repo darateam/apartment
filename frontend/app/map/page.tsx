@@ -459,27 +459,8 @@ export default function MapPage() {
               </div>
               <span className="text-sm text-gray-500">업소 {selectedDong.업소수?.toLocaleString()}개</span>
             </div>
-            <div className="mt-2 grid grid-cols-5 gap-1 text-xs">
-              <div className="text-center p-1 bg-white rounded">
-                <div className="text-gray-500">가족</div>
-                <div className="font-bold">{selectedDong.가족지수?.toFixed(1)}</div>
-              </div>
-              <div className="text-center p-1 bg-white rounded">
-                <div className="text-gray-500">생활</div>
-                <div className="font-bold">{selectedDong.생활지수?.toFixed(1)}</div>
-              </div>
-              <div className="text-center p-1 bg-white rounded">
-                <div className="text-gray-500">1인</div>
-                <div className="font-bold">{selectedDong['1인지수']?.toFixed(1)}</div>
-              </div>
-              <div className="text-center p-1 bg-white rounded">
-                <div className="text-gray-500">오피스</div>
-                <div className="font-bold">{selectedDong.오피스지수?.toFixed(1)}</div>
-              </div>
-              <div className="text-center p-1 bg-white rounded">
-                <div className="text-gray-500">건강</div>
-                <div className="font-bold">{selectedDong.건강지수?.toFixed(1)}</div>
-              </div>
+            <div className="mt-3">
+              <RadarChart dong={selectedDong} />
             </div>
           </div>
         )}
