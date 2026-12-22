@@ -113,8 +113,8 @@ export default function DongsPage() {
     if (filter.search) result = result.filter(d => d.행정동.includes(filter.search) || d.시군구.includes(filter.search))
     if (sortConfig) {
       result = [...result].sort((a, b) => {
-        const aVal = a[sortConfig.key]
-        const bVal = b[sortConfig.key]
+        const aVal = a[sortConfig.key] ?? 0
+        const bVal = b[sortConfig.key] ?? 0
         if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1
         if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1
         return 0

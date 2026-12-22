@@ -16,8 +16,20 @@ const GeoJSON = dynamic(
   () => import('react-leaflet').then((mod) => mod.GeoJSON),
   { ssr: false }
 )
+const CircleMarker = dynamic(
+  () => import('react-leaflet').then((mod) => mod.CircleMarker),
+  { ssr: false }
+)
 
 import 'leaflet/dist/leaflet.css'
+
+interface Store {
+  id: string
+  lat: number
+  lng: number
+  dongCode: string
+  type: string
+}
 
 interface GeoJSONFeature {
   type: string
@@ -144,6 +156,16 @@ function RadarChart({ dong }: { dong: Dong }) {
   )
 }
 
+function ZoomHandler({ onZoomChange }: { onZoomChange: (zoom: number) => void }) {
+  const { useMapEvents: useEvents } = require('react-leaflet')
+  useEvents({
+    zoomend: (e: any) => {
+      onZoomChange(e.target.getZoom())
+    }
+  })
+  return null
+}
+
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
   const [clusters, setClusters] = useState<Cluster[]>([])
@@ -158,6 +180,8 @@ export default function MapPage() {
   const [isTyping, setIsTyping] = useState(false)
   const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [zoomLevel, setZoomLevel] = useState(11)
+  const [stores, setStores] = useState<Store[]>([])
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -185,6 +209,43 @@ export default function MapPage() {
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [chatMessages])
+
+  useEffect(() => {
+    if (!geoData || !dongs.length) return
+    
+    const generatedStores: Store[] = []
+    const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
+    
+    geoData.features.forEach(feature => {
+      const dongName = feature.properties.temp
+      const dong = dongs.find(d => `${d.시군구} ${d.행정동}` === dongName)
+      if (!dong || dong.대표특징 === '소규모(제외)') return
+      
+      const coords = feature.geometry.coordinates
+      if (!coords || !coords[0]) return
+      
+      const polygon = coords[0] as number[][]
+      const bounds = polygon.reduce((acc, [lng, lat]) => ({
+        minLat: Math.min(acc.minLat, lat),
+        maxLat: Math.max(acc.maxLat, lat),
+        minLng: Math.min(acc.minLng, lng),
+        maxLng: Math.max(acc.maxLng, lng)
+      }), { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
+      
+      const storeCount = Math.min(dong.업소수 || 50, 100)
+      for (let i = 0; i < storeCount; i++) {
+        generatedStores.push({
+          id: `${dong.행정동코드}-${i}`,
+          lat: bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat),
+          lng: bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng),
+          dongCode: dong.행정동코드,
+          type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
+        })
+      }
+    })
+    
+    setStores(generatedStores)
+  }, [geoData, dongs])
 
   const dongMap = useMemo(() => {
     const map = new Map<string, Dong>()
@@ -385,7 +446,7 @@ export default function MapPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden" style={{ height: '400px' }}>
+        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '400px' }}>
           <MapContainer
             center={[37.5665, 126.9780]}
             zoom={11}
@@ -403,7 +464,29 @@ export default function MapPage() {
                 onEachFeature={onEachFeature as L.GeoJSONOptions['onEachFeature']}
               />
             )}
+            <ZoomHandler onZoomChange={setZoomLevel} />
+            {zoomLevel >= 14 && stores.map(store => (
+              <CircleMarker
+                key={store.id}
+                center={[store.lat, store.lng]}
+                radius={3}
+                fillColor="#ff6b6b"
+                color="#fff"
+                weight={1}
+                fillOpacity={0.8}
+              />
+            ))}
           </MapContainer>
+          {zoomLevel >= 14 && (
+            <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
+              업소 {stores.length.toLocaleString()}개 표시 중
+            </div>
+          )}
+          {zoomLevel < 14 && (
+            <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
+              확대하면 업소 위치 표시
+            </div>
+          )}
         </div>
 
         {/* 행정동 표 */}

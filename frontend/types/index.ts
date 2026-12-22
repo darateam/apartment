@@ -24,6 +24,7 @@ export interface Dong {
   "보조특징 강도": number
   "대표특징 강도 해석": string
   "보조특징 강도 해석": string
+  세대수?: number
 }
 
 export interface Cluster {
