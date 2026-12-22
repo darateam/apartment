@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
-import { Dong, Cluster, CLUSTER_COLORS } from '@/types'
+import { Dong, Cluster, CLUSTER_COLORS, CLUSTER_DESCRIPTIONS } from '@/types'
 
 const MapContainer = dynamic(
   () => import('react-leaflet').then((mod) => mod.MapContainer),
@@ -16,8 +16,8 @@ const GeoJSON = dynamic(
   () => import('react-leaflet').then((mod) => mod.GeoJSON),
   { ssr: false }
 )
-const CircleMarker = dynamic(
-  () => import('react-leaflet').then((mod) => mod.CircleMarker),
+const Circle = dynamic(
+  () => import('react-leaflet').then((mod) => mod.Circle),
   { ssr: false }
 )
 
@@ -48,16 +48,8 @@ interface DongBounds {
 
 interface GeoJSONFeature {
   type: string
-  properties: {
-    adm_nm: string
-    adm_cd: string
-    sggnm: string
-    temp: string
-  }
-  geometry: {
-    type: string
-    coordinates: number[][][]
-  }
+  properties: { adm_nm: string; adm_cd: string; sggnm: string; temp: string }
+  geometry: { type: string; coordinates: number[][][] }
 }
 
 interface GeoJSONData {
@@ -70,17 +62,22 @@ interface ChatMessage {
   content: string
 }
 
+interface AnalysisSection {
+  title: string
+  feature?: string
+  strategy?: string
+  evidence?: string
+  hypothesis?: string
+}
+
 function RadarChart({ dong, size = 160 }: { dong: Dong, size?: number }) {
   const center = size / 2
   const radius = size * 0.33
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
-    dong.가족지수 || 0,
-    dong.생활지수 || 0,
-    dong['1인지수'] || 0,
-    dong.오피스지수 || 0,
-    dong.건강지수 || 0
+    dong.가족지수 || 0, dong.생활지수 || 0, dong['1인지수'] || 0,
+    dong.오피스지수 || 0, dong.건강지수 || 0
   ]
   
   const maxValue = Math.max(...values, 3)
@@ -105,7 +102,7 @@ function RadarChart({ dong, size = 160 }: { dong: Dong, size?: number }) {
   const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
   
   return (
-    <svg width={size} height={size} className="mx-auto">
+    <svg width={size} height={size}>
       {[1, 2, 3].map(level => {
         const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
         const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
@@ -126,93 +123,42 @@ function RadarChart({ dong, size = 160 }: { dong: Dong, size?: number }) {
   )
 }
 
-function ClusterRadarChart({ cluster, size = 140 }: { cluster: Cluster, size?: number }) {
-  const center = size / 2
-  const radius = size * 0.33
-  
-  const labels = ['가족', '생활', '1인', '오피스', '건강']
-  const values = [
-    cluster.median_index?.가족지수 || 0,
-    cluster.median_index?.생활지수 || 0,
-    cluster.median_index?.['1인지수'] || 0,
-    cluster.median_index?.오피스지수 || 0,
-    cluster.median_index?.건강지수 || 0
-  ]
-  
-  const maxValue = Math.max(...values, 3)
-  const angleStep = (2 * Math.PI) / 5
-  const startAngle = -Math.PI / 2
-  
-  const getPoint = (index: number, value: number) => {
-    const angle = startAngle + index * angleStep
-    const r = (value / maxValue) * radius
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const getLabelPoint = (index: number) => {
-    const angle = startAngle + index * angleStep
-    const r = radius + 18
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const dataPoints = values.map((v, i) => getPoint(i, v))
-  const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-  const baselinePoints = Array.from({ length: 5 }, (_, i) => getPoint(i, 1))
-  const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-  
-  return (
-    <svg width={size} height={size} className="mx-auto">
-      {[1, 2, 3].map(level => {
-        const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
-        const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-        return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
-      })}
-      {Array.from({ length: 5 }, (_, i) => {
-        const endPoint = getPoint(i, maxValue)
-        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
-      })}
-      <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
-      <path d={pathD} fill="rgba(16, 185, 129, 0.3)" stroke="#10b981" strokeWidth="2" />
-      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#10b981" />)}
-      {labels.map((label, i) => {
-        const lp = getLabelPoint(i)
-        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '9px' }} className="fill-gray-600">{label}</text>
-      })}
-    </svg>
-  )
-}
-
 function ZoomHandlerInner({ onZoomChange }: { onZoomChange: (zoom: number) => void }) {
   const { useMapEvents } = require('react-leaflet')
-  const map = useMapEvents({
-    zoomend: () => {
-      onZoomChange(map.getZoom())
-    }
-  })
+  const map = useMapEvents({ zoomend: () => onZoomChange(map.getZoom()) })
   return null
 }
-
 const ZoomHandler = dynamic(() => Promise.resolve(ZoomHandlerInner), { ssr: false })
 
 function FlyToHandlerInner({ bounds }: { bounds: DongBounds | null }) {
   const { useMap } = require('react-leaflet')
   const L = require('leaflet')
   const map = useMap()
-  
   useEffect(() => {
     if (bounds) {
-      const leafletBounds = L.latLngBounds(
-        [bounds.minLat, bounds.minLng],
-        [bounds.maxLat, bounds.maxLng]
-      )
+      const leafletBounds = L.latLngBounds([bounds.minLat, bounds.minLng], [bounds.maxLat, bounds.maxLng])
       map.flyToBounds(leafletBounds, { padding: [30, 30], duration: 0.5 })
     }
   }, [bounds, map, L])
-  
   return null
 }
-
 const FlyToHandler = dynamic(() => Promise.resolve(FlyToHandlerInner), { ssr: false })
+
+function ToggleSection({ title, children, defaultOpen = false }: { title: string, children: React.ReactNode, defaultOpen?: boolean }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen)
+  return (
+    <div className="border-b border-gray-100">
+      <button 
+        onClick={() => setIsOpen(!isOpen)} 
+        className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-50"
+      >
+        <span className="font-semibold text-blue-700">{title}</span>
+        <span className="text-gray-400">{isOpen ? '▲' : '▼'}</span>
+      </button>
+      {isOpen && <div className="pb-3 pl-4 text-sm text-gray-700">{children}</div>}
+    </div>
+  )
+}
 
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
@@ -263,95 +209,75 @@ export default function MapPage() {
 
   const visibleStores = useMemo(() => {
     try {
-      if (!geoData || !dongs.length) return []
-      if (!selectedDong && zoomLevel < 14) return []
+      if (!geoData || !dongs.length || !selectedDong) return []
       
       const generatedStores: Store[] = []
       const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
+      const dong = selectedDong
       
-      const targetDongs = selectedDong 
-        ? [selectedDong] 
-        : (selectedCluster ? dongs.filter(d => d.대표특징 === selectedCluster).slice(0, 3) : dongs.slice(0, 3))
+      const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
+      if (!feature?.geometry?.coordinates) return []
       
-      targetDongs.forEach(dong => {
-        if (!dong || dong.대표특징 === '소규모(제외)') return
-        
-        const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
-        if (!feature?.geometry?.coordinates) return
-        
-        const coords = feature.geometry.coordinates
-        if (!Array.isArray(coords) || coords.length === 0) return
-        
-        let polygon: number[][] = []
-        if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && typeof coords[0][0][0] === 'number') {
-          polygon = coords[0] as number[][]
-        } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && Array.isArray(coords[0][0][0])) {
-          polygon = (coords[0] as unknown as number[][][])[0]
+      const coords = feature.geometry.coordinates
+      let polygon: number[][] = []
+      if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && typeof coords[0][0][0] === 'number') {
+        polygon = coords[0] as number[][]
+      } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && Array.isArray(coords[0][0][0])) {
+        polygon = (coords[0] as unknown as number[][][])[0]
+      }
+      
+      if (!polygon.length) return []
+      
+      const bounds = polygon.reduce((acc, coord) => {
+        if (!Array.isArray(coord) || coord.length < 2) return acc
+        const [lng, lat] = coord
+        if (typeof lng !== 'number' || typeof lat !== 'number') return acc
+        return {
+          minLat: Math.min(acc.minLat, lat), maxLat: Math.max(acc.maxLat, lat),
+          minLng: Math.min(acc.minLng, lng), maxLng: Math.max(acc.maxLng, lng)
         }
-        
-        if (!polygon.length) return
-        
-        const bounds = polygon.reduce((acc, coord) => {
-          if (!Array.isArray(coord) || coord.length < 2) return acc
-          const [lng, lat] = coord
-          if (typeof lng !== 'number' || typeof lat !== 'number') return acc
-          return {
-            minLat: Math.min(acc.minLat, lat),
-            maxLat: Math.max(acc.maxLat, lat),
-            minLng: Math.min(acc.minLng, lng),
-            maxLng: Math.max(acc.maxLng, lng)
-          }
-        }, { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
-        
-        if (bounds.minLat === 90) return
-        
-        const storeCount = selectedDong ? Math.min(dong.업소수 || 50, 100) : Math.min(dong.업소수 || 30, 30)
-        for (let i = 0; i < storeCount; i++) {
-          generatedStores.push({
-            id: `${dong.행정동코드}-${i}`,
-            lat: bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat),
-            lng: bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng),
-            dongCode: dong.행정동코드,
-            type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
-          })
-        }
-      })
+      }, { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
+      
+      if (bounds.minLat === 90) return []
+      
+      const storeCount = dong.업소수 || 100
+      for (let i = 0; i < storeCount; i++) {
+        generatedStores.push({
+          id: `${dong.행정동코드}-${i}`,
+          lat: bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat),
+          lng: bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng),
+          dongCode: dong.행정동코드,
+          type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
+        })
+      }
       
       return generatedStores
     } catch (e) {
       console.error('visibleStores error:', e)
       return []
     }
-  }, [geoData, dongs, zoomLevel, selectedDong, selectedCluster])
+  }, [geoData, dongs, selectedDong])
 
   const dongMap = useMemo(() => {
     const map = new Map<string, Dong>()
-    dongs.forEach(dong => {
-      const key = `${dong.시군구} ${dong.행정동}`
-      map.set(key, dong)
-    })
+    dongs.forEach(dong => map.set(`${dong.시군구} ${dong.행정동}`, dong))
     return map
   }, [dongs])
 
   const filteredGeoData = useMemo(() => {
     if (!geoData) return null
-    
-    const filtered = {
+    return {
       ...geoData,
       features: geoData.features.filter(feature => {
-        const dongName = feature.properties.temp
-        const dong = dongMap.get(dongName)
+        const dong = dongMap.get(feature.properties.temp)
         if (!dong || dong.대표특징 === '소규모(제외)') return false
         if (selectedCluster && dong.대표특징 !== selectedCluster) return false
         return true
       })
     }
-    return filtered
   }, [geoData, dongMap, selectedCluster])
 
-  useEffect(() => {
-    setMapKey(prev => prev + 1)
-  }, [selectedCluster, filteredGeoData])
+  useEffect(() => { setMapKey(prev => prev + 1) }, [selectedCluster, filteredGeoData])
 
   const handleDongClick = async (dong: Dong) => {
     setSelectedDong(dong)
@@ -368,23 +294,14 @@ export default function MapPage() {
         } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && Array.isArray(coords[0][0][0])) {
           polygon = (coords[0] as unknown as number[][][])[0]
         }
-        
         if (polygon.length) {
           const bounds = polygon.reduce((acc, coord) => {
             if (!Array.isArray(coord) || coord.length < 2) return acc
             const [lng, lat] = coord
             if (typeof lng !== 'number' || typeof lat !== 'number') return acc
-            return {
-              minLat: Math.min(acc.minLat, lat),
-              maxLat: Math.max(acc.maxLat, lat),
-              minLng: Math.min(acc.minLng, lng),
-              maxLng: Math.max(acc.maxLng, lng)
-            }
+            return { minLat: Math.min(acc.minLat, lat), maxLat: Math.max(acc.maxLat, lat), minLng: Math.min(acc.minLng, lng), maxLng: Math.max(acc.maxLng, lng) }
           }, { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
-          
-          if (bounds.minLat !== 90) {
-            setSelectedDongBounds(bounds)
-          }
+          if (bounds.minLat !== 90) setSelectedDongBounds(bounds)
         }
       }
     }
@@ -398,14 +315,8 @@ export default function MapPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ dong, mainCluster, subCluster })
       })
-
-      if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data.error || '설명 생성 실패')
-      }
-
-      const data = await res.json()
-      setAnalysisResult(data.explanation)
+      if (!res.ok) throw new Error((await res.json()).error || '설명 생성 실패')
+      setAnalysisResult((await res.json()).explanation)
     } catch (err) {
       setAnalysisResult(`오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`)
     } finally {
@@ -415,9 +326,7 @@ export default function MapPage() {
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isTyping) return
-
-    const userMsg: ChatMessage = { role: 'user', content: inputMessage }
-    setChatMessages(prev => [...prev, userMsg])
+    setChatMessages(prev => [...prev, { role: 'user', content: inputMessage }])
     const currentMessage = inputMessage
     setInputMessage('')
     setIsTyping(true)
@@ -426,19 +335,9 @@ export default function MapPage() {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: currentMessage,
-          dong: selectedDong,
-          history: chatMessages.slice(-10),
-          allDongs: dongs
-        })
+        body: JSON.stringify({ message: currentMessage, dong: selectedDong, history: chatMessages.slice(-10), allDongs: dongs })
       })
-
-      if (!res.ok) {
-        const data = await res.json()
-        throw new Error(data.error || '응답 생성 실패')
-      }
-
+      if (!res.ok) throw new Error((await res.json()).error || '응답 생성 실패')
       const data = await res.json()
       
       if (data.foundDong && !selectedDong) {
@@ -447,22 +346,13 @@ export default function MapPage() {
           setSelectedDong(found)
           handleDongClick(found)
           if (data.searchResult) {
-            setChatMessages(prev => [...prev, {
-              role: 'system',
-              content: `🔍 "${data.searchResult.name}" → ${found.시군구} ${found.행정동} 찾음`
-            }])
+            setChatMessages(prev => [...prev, { role: 'system', content: `🔍 "${data.searchResult.name}" → ${found.시군구} ${found.행정동}` }])
           }
         }
       }
-      
-      const assistantMsg: ChatMessage = { role: 'assistant', content: data.response }
-      setChatMessages(prev => [...prev, assistantMsg])
+      setChatMessages(prev => [...prev, { role: 'assistant', content: data.response }])
     } catch (err) {
-      const errorMsg: ChatMessage = {
-        role: 'assistant',
-        content: `오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`
-      }
-      setChatMessages(prev => [...prev, errorMsg])
+      setChatMessages(prev => [...prev, { role: 'assistant', content: `오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}` }])
     } finally {
       setIsTyping(false)
     }
@@ -474,13 +364,7 @@ export default function MapPage() {
     const dong = dongMap.get(feature.properties.temp)
     const color = dong ? CLUSTER_COLORS[dong.대표특징] || '#607D8B' : '#CCCCCC'
     const isSelected = selectedDong && dong?.행정동코드 === selectedDong.행정동코드
-    return {
-      fillColor: color,
-      weight: isSelected ? 3 : 1,
-      opacity: 1,
-      color: isSelected ? '#1e40af' : '#fff',
-      fillOpacity: isSelected ? 0.9 : 0.7
-    }
+    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: isSelected ? 0.9 : 0.7 }
   }
 
   const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
@@ -489,14 +373,10 @@ export default function MapPage() {
       layer.bindTooltip(`${dong.행정동} (${dong.대표특징})`, { sticky: true })
       ;(layer as L.Path).on({
         click: () => handleDongClick(dong),
-        mouseover: (e: L.LeafletMouseEvent) => {
-          const target = e.target as L.Path
-          target.setStyle({ weight: 3, fillOpacity: 0.9 })
-        },
+        mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.9 }),
         mouseout: (e: L.LeafletMouseEvent) => {
-          const target = e.target as L.Path
           const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
-          target.setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.9 : 0.7 })
+          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.9 : 0.7 })
         }
       })
     }
@@ -506,7 +386,66 @@ export default function MapPage() {
     ? dongs.filter(d => d.대표특징 === selectedCluster && d.대표특징 !== '소규모(제외)')
     : dongs.filter(d => d.대표특징 !== '소규모(제외)')
 
-  const selectedClusterData = selectedDong ? clusters.find(c => c.name === selectedDong.대표특징) : null
+  const getDongFeatures = (dong: Dong) => {
+    const features: string[] = []
+    if (dong.가족지수 >= 1.3) features.push('아이 키우는 가정 많음')
+    if (dong.가족지수 < 0.7) features.push('1인/청년 가구 중심')
+    if (dong.생활지수 >= 1.3) features.push('오래 거주한 주민 많음')
+    if (dong['1인지수'] >= 1.3) features.push('원룸/고시원 밀집')
+    if (dong.오피스지수 >= 1.3) features.push('사무실/업무지구')
+    if (dong.오피스지수 < 0.5) features.push('순수 거주지역')
+    if (dong.건강지수 >= 1.3) features.push('건강 관심 높음')
+    if (dong['음식업 비중'] >= 40) features.push('음식점 밀집 상권')
+    if (dong['주점 비중'] >= 10) features.push('유흥가 성격')
+    if (features.length === 0) features.push(CLUSTER_DESCRIPTIONS[dong.대표특징] || '일반 주거지역')
+    return features.slice(0, 4)
+  }
+
+  const parseAnalysis = (text: string): AnalysisSection[] => {
+    const sections: AnalysisSection[] = []
+    const lines = text.split('\n')
+    let currentSection: AnalysisSection | null = null
+    let oneLiner = ''
+    let strategy = ''
+    let checkList: string[] = []
+    
+    lines.forEach(line => {
+      const cleaned = line.replace(/\*\*/g, '').trim()
+      if (!cleaned) return
+      
+      if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) return
+      if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) return
+      if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) return
+      if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) return
+      
+      if (cleaned.match(/^\d+\.\s/)) {
+        if (currentSection) sections.push(currentSection)
+        currentSection = { title: cleaned }
+      } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
+        if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징:\s*/, '')
+      } else if (cleaned.startsWith('- 그래서:') || cleaned.startsWith('그래서:')) {
+        if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*그래서:\s*/, '')
+      } else if (cleaned.startsWith('- 근거:') || cleaned.startsWith('근거:')) {
+        if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거:\s*/, '')
+      } else if (cleaned.startsWith('- 가설') || cleaned.startsWith('가설')) {
+        if (currentSection) currentSection.hypothesis = cleaned.replace(/^-?\s*/, '')
+      } else if (cleaned.includes(':') && sections.length === 0 && !currentSection) {
+        if (!oneLiner) oneLiner = cleaned
+        else strategy = cleaned
+      } else if (sections.length > 0 && cleaned.match(/^\d+\./)) {
+        checkList.push(cleaned)
+      } else if (!currentSection && sections.length === 0) {
+        if (!oneLiner) oneLiner = cleaned
+      }
+    })
+    if (currentSection) sections.push(currentSection)
+    
+    if (oneLiner) sections.unshift({ title: '한 줄 정의', feature: oneLiner })
+    if (strategy) sections.push({ title: '종합 전략', feature: strategy })
+    if (checkList.length) sections.push({ title: '확인할 것', feature: checkList.join('\n') })
+    
+    return sections
+  }
 
   if (!mounted || loading) {
     return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div></div>
@@ -519,66 +458,35 @@ export default function MapPage() {
         <div className="bg-white rounded-lg shadow p-2">
           <div className="flex flex-wrap gap-2 items-center">
             <span className="text-sm text-gray-500">필터:</span>
-            <button
-              onClick={() => setSelectedCluster('')}
-              className={`px-3 py-1 rounded-full text-sm ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-700'}`}
-            >
-              전체
-            </button>
+            <button onClick={() => setSelectedCluster('')} className={`px-3 py-1 rounded-full text-sm ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
             {clusterNames.map(cluster => (
-              <button
-                key={cluster}
-                onClick={() => setSelectedCluster(cluster)}
-                className="px-3 py-1 rounded-full text-sm text-white"
-                style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}
-              >
-                {cluster}
-              </button>
+              <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-3 py-1 rounded-full text-sm text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
             ))}
           </div>
         </div>
 
         <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '350px' }}>
           <MapContainer center={[37.5665, 126.9780]} zoom={11} style={{ height: '100%', width: '100%' }}>
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
+            <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
             {filteredGeoData && (
-              <GeoJSON
-                key={mapKey}
-                data={filteredGeoData as GeoJSON.GeoJsonObject}
-                style={getStyle as L.StyleFunction}
-                onEachFeature={onEachFeature as L.GeoJSONOptions['onEachFeature']}
-              />
+              <GeoJSON key={mapKey} data={filteredGeoData as GeoJSON.GeoJsonObject} style={getStyle as L.StyleFunction} onEachFeature={onEachFeature as L.GeoJSONOptions['onEachFeature']} />
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
             <FlyToHandler bounds={selectedDongBounds} />
             {visibleStores.map(store => (
-              <CircleMarker
-                key={store.id}
-                center={[store.lat, store.lng]}
-                radius={4}
-                fillColor={STORE_COLORS[store.type] || '#888'}
-                color="#fff"
-                weight={1}
-                fillOpacity={0.9}
-              />
+              <Circle key={store.id} center={[store.lat, store.lng]} radius={15} pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.6, stroke: false }} />
             ))}
           </MapContainer>
           {visibleStores.length > 0 && (
             <div className="absolute top-2 right-2 bg-white px-2 py-1.5 rounded shadow text-xs z-[1000]">
               <div className="font-semibold mb-1">업종 ({visibleStores.length}개)</div>
               {Object.entries(STORE_COLORS).map(([type, color]) => (
-                <div key={type} className="flex items-center gap-1">
-                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }}></span>
-                  <span>{type}</span>
-                </div>
+                <div key={type} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }}></span><span>{type}</span></div>
               ))}
             </div>
           )}
           <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
-            {selectedDong ? `${selectedDong.행정동} 업소 표시` : (zoomLevel >= 14 ? '업소 표시 중' : '동을 선택하세요')}
+            {selectedDong ? `${selectedDong.행정동} 업소 ${visibleStores.length}개` : '동을 선택하세요'}
           </div>
         </div>
 
@@ -586,13 +494,7 @@ export default function MapPage() {
         <div className="bg-white rounded-lg shadow flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-2 border-b">
             <h3 className="font-semibold text-sm">행정동</h3>
-            <input
-              type="text"
-              placeholder="검색..."
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="flex-1 px-2 py-1 text-xs border rounded"
-            />
+            <input type="text" placeholder="검색..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-2 py-1 text-xs border rounded" />
             <span className="text-xs text-gray-500">{filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).length}개</span>
             <a href="/api/export/sample" download className="px-2 py-1 text-xs bg-green-500 text-white rounded">CSV</a>
           </div>
@@ -608,18 +510,10 @@ export default function MapPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).slice(0, 100).map(dong => (
-                  <tr 
-                    key={dong.행정동코드} 
-                    className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`}
-                    onClick={() => handleDongClick(dong)}
-                  >
+                  <tr key={dong.행정동코드} className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`} onClick={() => handleDongClick(dong)}>
                     <td className="px-2 py-1">{dong.시군구}</td>
                     <td className="px-2 py-1 font-medium">{dong.행정동}</td>
-                    <td className="px-2 py-1">
-                      <span className="px-1.5 py-0.5 text-[10px] rounded-full text-white" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}>
-                        {dong.대표특징}
-                      </span>
-                    </td>
+                    <td className="px-2 py-1"><span className="px-1.5 py-0.5 text-[10px] rounded-full text-white" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}>{dong.대표특징}</span></td>
                     <td className="px-2 py-1 text-right">{dong.업소수?.toLocaleString()}</td>
                   </tr>
                 ))}
@@ -633,7 +527,6 @@ export default function MapPage() {
       <div className="flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden">
         {selectedDong ? (
           <>
-            {/* 헤더 */}
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700">
               <div className="flex items-center justify-between">
                 <div>
@@ -643,73 +536,60 @@ export default function MapPage() {
                     <span className="text-blue-100 text-sm">업소 {selectedDong.업소수?.toLocaleString()}개</span>
                   </div>
                 </div>
-                <button onClick={() => setSelectedDong(null)} className="text-white/70 hover:text-white text-xl">×</button>
+                <button onClick={() => { setSelectedDong(null); setSelectedDongBounds(null) }} className="text-white/70 hover:text-white text-xl">×</button>
               </div>
             </div>
 
-            {/* 차트 비교 */}
             <div className="p-3 border-b bg-gray-50">
-              <div className="flex items-center gap-4">
-                <div className="flex-1 text-center">
-                  <p className="text-xs font-semibold text-blue-600 mb-1">{selectedDong.행정동}</p>
-                  <RadarChart dong={selectedDong} size={140} />
+              <div className="flex items-start gap-4">
+                <div className="shrink-0">
+                  <RadarChart dong={selectedDong} size={130} />
                 </div>
-                {selectedClusterData && (
-                  <div className="flex-1 text-center">
-                    <p className="text-xs font-semibold text-green-600 mb-1">{selectedClusterData.name} 평균</p>
-                    <ClusterRadarChart cluster={selectedClusterData} size={140} />
-                  </div>
-                )}
+                <div className="flex-1">
+                  <p className="text-sm font-semibold text-gray-700 mb-2">이 동네 특징</p>
+                  <ul className="space-y-1">
+                    {getDongFeatures(selectedDong).map((f, i) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
+                        <span className="text-blue-500">•</span>
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
 
-            {/* 분석 결과 */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto px-4 py-2">
               {analysisLoading ? (
                 <div className="flex items-center justify-center h-32">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
                   <span className="ml-3 text-gray-500">AI 분석 중...</span>
                 </div>
               ) : analysisResult ? (
-                <div className="prose prose-sm max-w-none">
-                  {analysisResult.split('\n').map((line, i) => {
-                    if (line.startsWith('**한 줄 정의**')) {
-                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-0 mb-2">한 줄 정의</h3>
-                    }
-                    if (line.startsWith('**특징과 전략적 의미**')) {
-                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-4 mb-2">특징과 전략적 의미</h3>
-                    }
-                    if (line.startsWith('**종합 전략 방향**')) {
-                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-4 mb-2">종합 전략 방향</h3>
-                    }
-                    if (line.startsWith('**확인할 것**')) {
-                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-4 mb-2">확인할 것</h3>
-                    }
-                    if (line.match(/^\d+\.\s/)) {
-                      return <p key={i} className="font-bold text-blue-700 mt-4 mb-1">{line}</p>
-                    }
-                    if (line.startsWith('- 특징:')) {
-                      return <p key={i} className="ml-4 text-gray-700"><span className="font-semibold text-gray-900">특징:</span> {line.replace('- 특징:', '').trim()}</p>
-                    }
-                    if (line.startsWith('- 그래서:')) {
-                      return <p key={i} className="ml-4 text-gray-700 bg-blue-50 p-2 rounded"><span className="font-semibold text-blue-700">그래서:</span> {line.replace('- 그래서:', '').trim()}</p>
-                    }
-                    if (line.startsWith('- 근거:')) {
-                      return <p key={i} className="ml-4 text-gray-500 text-sm"><span className="font-semibold">근거:</span> {line.replace('- 근거:', '').trim()}</p>
-                    }
-                    if (line.startsWith('- 가설')) {
-                      return <p key={i} className="ml-4 text-orange-600 text-sm italic">{line.replace('- ', '')}</p>
-                    }
-                    if (line.trim()) {
-                      return <p key={i} className="my-1">{line}</p>
-                    }
-                    return null
-                  })}
+                <div>
+                  {parseAnalysis(analysisResult).map((section, i) => (
+                    section.title === '한 줄 정의' ? (
+                      <div key={i} className="py-3 border-b border-gray-100">
+                        <p className="text-sm font-semibold text-blue-800 mb-1">한 줄 정의</p>
+                        <p className="text-gray-700">{section.feature}</p>
+                      </div>
+                    ) : section.title === '종합 전략' || section.title === '확인할 것' ? (
+                      <div key={i} className="py-3 border-b border-gray-100">
+                        <p className="text-sm font-semibold text-blue-800 mb-1">{section.title}</p>
+                        <p className="text-gray-700 whitespace-pre-line">{section.feature}</p>
+                      </div>
+                    ) : (
+                      <ToggleSection key={i} title={section.title}>
+                        {section.feature && <p className="mb-2"><span className="text-gray-500">특징:</span> {section.feature}</p>}
+                        {section.strategy && <p className="mb-2 bg-blue-50 p-2 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
+                        {section.evidence && <p className="mb-2 text-gray-500 text-xs">근거: {section.evidence}</p>}
+                        {section.hypothesis && <p className="text-orange-600 text-xs italic">{section.hypothesis}</p>}
+                      </ToggleSection>
+                    )
+                  ))}
                 </div>
               ) : (
-                <div className="text-center text-gray-400 mt-8">
-                  <p>분석 결과가 여기에 표시됩니다</p>
-                </div>
+                <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
               )}
             </div>
           </>
@@ -725,10 +605,7 @@ export default function MapPage() {
       </div>
 
       {/* 플로팅 채팅 버튼 */}
-      <button
-        onClick={() => setShowChat(true)}
-        className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 flex items-center justify-center z-50"
-      >
+      <button onClick={() => setShowChat(true)} className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 flex items-center justify-center z-50">
         <span className="text-2xl">💬</span>
       </button>
 
@@ -737,66 +614,23 @@ export default function MapPage() {
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
           <div className="bg-white rounded-lg shadow-2xl w-[400px] h-[600px] flex flex-col">
             <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-lg flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-white">AI 챗봇</h2>
-                <p className="text-blue-100 text-sm">아파트명이나 동이름으로 검색하세요</p>
-              </div>
+              <div><h2 className="text-lg font-bold text-white">AI 챗봇</h2><p className="text-blue-100 text-sm">아파트명이나 동이름으로 검색</p></div>
               <button onClick={() => setShowChat(false)} className="text-white/70 hover:text-white text-2xl">×</button>
             </div>
-
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
-              {chatMessages.length === 0 && (
-                <div className="text-center text-gray-400 mt-8">
-                  <div className="text-4xl mb-4">🏢</div>
-                  <p className="font-medium">아파트명이나 동이름을 입력하세요</p>
-                  <p className="text-sm mt-1">예: 헬리오시티, 잠실엘스, 여의동</p>
-                </div>
-              )}
-              
+              {chatMessages.length === 0 && <div className="text-center text-gray-400 mt-8"><div className="text-4xl mb-4">🏢</div><p>아파트명이나 동이름을 입력하세요</p></div>}
               {chatMessages.map((msg, i) => (
                 <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-lg p-3 text-sm ${
-                    msg.role === 'user' 
-                      ? 'bg-blue-600 text-white' 
-                      : msg.role === 'system'
-                        ? 'bg-yellow-50 text-yellow-800 border border-yellow-200'
-                        : 'bg-gray-100 text-gray-800'
-                  }`}>
-                    {msg.content}
-                  </div>
+                  <div className={`max-w-[85%] rounded-lg p-3 text-sm ${msg.role === 'user' ? 'bg-blue-600 text-white' : msg.role === 'system' ? 'bg-yellow-50 text-yellow-800 border border-yellow-200' : 'bg-gray-100'}`}>{msg.content}</div>
                 </div>
               ))}
-              
-              {isTyping && (
-                <div className="flex justify-start">
-                  <div className="bg-gray-100 rounded-lg p-3 flex space-x-1">
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
-                  </div>
-                </div>
-              )}
+              {isTyping && <div className="flex justify-start"><div className="bg-gray-100 rounded-lg p-3 flex space-x-1"><div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" /><div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} /><div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} /></div></div>}
               <div ref={chatEndRef} />
             </div>
-
             <div className="p-4 border-t">
               <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={inputMessage}
-                  onChange={e => setInputMessage(e.target.value)}
-                  onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
-                  placeholder="아파트명 또는 동이름 입력..."
-                  disabled={isTyping}
-                  className="flex-1 px-4 py-2 border rounded-lg text-sm"
-                />
-                <button
-                  onClick={handleSendMessage}
-                  disabled={isTyping || !inputMessage.trim()}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm disabled:bg-gray-300"
-                >
-                  전송
-                </button>
+                <input type="text" value={inputMessage} onChange={e => setInputMessage(e.target.value)} onKeyPress={e => e.key === 'Enter' && handleSendMessage()} placeholder="아파트명 또는 동이름..." disabled={isTyping} className="flex-1 px-4 py-2 border rounded-lg text-sm" />
+                <button onClick={handleSendMessage} disabled={isTyping || !inputMessage.trim()} className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm disabled:bg-gray-300">전송</button>
               </div>
             </div>
           </div>
