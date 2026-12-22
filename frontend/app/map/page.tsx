@@ -581,7 +581,6 @@ export default function MapPage() {
   const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
     const dong = dongMap.get(feature.properties.temp)
     if (dong) {
-      layer.bindTooltip(`${dong.행정동} (${dong.대표특징})`, { sticky: true })
       ;(layer as L.Path).on({
         click: () => handleDongClick(dong),
         mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.7 }),
