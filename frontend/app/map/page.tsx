@@ -666,6 +666,7 @@ export default function MapPage() {
   const handleApartmentSearch = async (query: string, autoSelect = false) => {
     if (query.length < 2) {
       setApartmentResults([])
+      if (autoSelect) alert('2글자 이상 입력해주세요')
       return
     }
     try {
@@ -674,16 +675,21 @@ export default function MapPage() {
       const results = data.results || []
       setApartmentResults(results)
       
-      if (autoSelect && results.length > 0) {
-        const dong = dongs.find(d => d.행정동코드 === results[0].dongCode)
-        if (dong) {
-          handleDongClick(dong)
-          setApartmentSearch('')
-          setApartmentResults([])
+      if (autoSelect) {
+        if (results.length > 0) {
+          const dong = dongs.find(d => d.행정동코드 === results[0].dongCode)
+          if (dong) {
+            handleDongClick(dong)
+            setApartmentSearch('')
+            setApartmentResults([])
+          }
+        } else {
+          alert(`"${query}" 검색 결과가 없습니다. 다른 주소나 건물명을 입력해주세요.`)
         }
       }
     } catch {
       setApartmentResults([])
+      if (autoSelect) alert('검색 중 오류가 발생했습니다')
     }
   }
 
