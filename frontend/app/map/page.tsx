@@ -218,6 +218,15 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
   })
   if (currentSection) sections.push(currentSection)
   
+  // 파싱 실패 시 원본 텍스트를 그대로 사용
+  if (!oneLiner && sections.length === 0 && text.trim()) {
+    return { 
+      oneLiner: text.split('\n')[0] || '', 
+      sections: [{ title: '분석 결과', feature: text }], 
+      summary 
+    }
+  }
+  
   return { oneLiner, sections, summary }
 }
 
