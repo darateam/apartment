@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo, useRef } from 'react'
 import dynamic from 'next/dynamic'
 import { Dong, Cluster, CLUSTER_COLORS, CLUSTER_DESCRIPTIONS } from '@/types'
-import Header from '@/components/Header'
 
 const MapContainer = dynamic(
   () => import('react-leaflet').then((mod) => mod.MapContainer),
@@ -815,7 +814,6 @@ export default function MapPage() {
   if (!mounted || loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <Header />
         <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div></div>
       </div>
     )
@@ -823,7 +821,6 @@ export default function MapPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
       <main className="p-3">
         <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-110px)] gap-3">
           {/* 왼쪽: 지도 + 표 (데스크톱) / 지도만 (모바일) */}
