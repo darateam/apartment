@@ -146,14 +146,10 @@ export default function ClustersPage() {
     <div className="min-h-screen bg-gray-50">
       <Header />
       <main className="p-6 space-y-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">서울시 상권 군집 분석</h1>
-          <p className="text-gray-600">소상공인시장진흥공단 상가정보 기반 행정동별 상권 성격을 5개 군집으로 분류</p>
-        <div className="flex justify-center gap-6 mt-4 text-sm text-gray-500">
+        <div className="flex justify-center gap-6 text-sm text-gray-500 mb-4">
           <span>총 <strong className="text-gray-900">{totalDongs}</strong>개 동</span>
           <span>총 <strong className="text-gray-900">{totalStores.toLocaleString()}</strong>개 업소</span>
         </div>
-      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {clusters.map(cluster => (

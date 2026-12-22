@@ -1005,9 +1005,8 @@ export default function MapPage() {
 
       {/* 행정동 표 - 모바일에서만 표시 */}
       <div className="lg:hidden w-full order-3 bg-white rounded-lg shadow flex flex-col overflow-hidden" style={{ maxHeight: '300px' }}>
-        <div className="flex items-center gap-2 p-2 border-b">
-          <h3 className="font-semibold text-sm">행정동 목록</h3>
-          <input type="text" placeholder="동 검색" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-2 py-1 text-xs border rounded" />
+        <div className="p-2 border-b">
+          <input type="text" placeholder="동 검색" value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="w-full px-2 py-1 text-xs border rounded" />
         </div>
         <div className="flex-1 overflow-auto">
           <table className="min-w-full text-xs">
