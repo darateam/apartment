@@ -44,6 +44,106 @@ interface ChatMessage {
   dongInfo?: Dong
 }
 
+function RadarChart({ dong }: { dong: Dong }) {
+  const size = 160
+  const center = size / 2
+  const radius = 60
+  
+  const labels = ['가족', '생활', '1인', '오피스', '건강']
+  const values = [
+    dong.가족지수 || 0,
+    dong.생활지수 || 0,
+    dong['1인지수'] || 0,
+    dong.오피스지수 || 0,
+    dong.건강지수 || 0
+  ]
+  
+  const maxValue = Math.max(...values, 3)
+  const angleStep = (2 * Math.PI) / 5
+  const startAngle = -Math.PI / 2
+  
+  const getPoint = (index: number, value: number) => {
+    const angle = startAngle + index * angleStep
+    const r = (value / maxValue) * radius
+    return {
+      x: center + r * Math.cos(angle),
+      y: center + r * Math.sin(angle)
+    }
+  }
+  
+  const getLabelPoint = (index: number) => {
+    const angle = startAngle + index * angleStep
+    const r = radius + 20
+    return {
+      x: center + r * Math.cos(angle),
+      y: center + r * Math.sin(angle)
+    }
+  }
+  
+  const dataPoints = values.map((v, i) => getPoint(i, v))
+  const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  
+  const gridLevels = [1, 2, 3]
+  
+  return (
+    <svg width={size} height={size} className="mx-auto">
+      {gridLevels.map(level => {
+        const gridPoints = Array.from({ length: 5 }, (_, i) => getPoint(i, level))
+        const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+        return (
+          <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
+        )
+      })}
+      
+      {Array.from({ length: 5 }, (_, i) => {
+        const endPoint = getPoint(i, maxValue)
+        return (
+          <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
+        )
+      })}
+      
+      <path d={pathD} fill="rgba(59, 130, 246, 0.3)" stroke="#3b82f6" strokeWidth="2" />
+      
+      {dataPoints.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r="4" fill="#3b82f6" />
+      ))}
+      
+      {labels.map((label, i) => {
+        const labelPoint = getLabelPoint(i)
+        return (
+          <text
+            key={i}
+            x={labelPoint.x}
+            y={labelPoint.y}
+            textAnchor="middle"
+            dominantBaseline="middle"
+            className="text-xs fill-gray-600"
+            style={{ fontSize: '11px' }}
+          >
+            {label}
+          </text>
+        )
+      })}
+      
+      {values.map((v, i) => {
+        const p = getPoint(i, v)
+        return (
+          <text
+            key={`val-${i}`}
+            x={p.x}
+            y={p.y - 10}
+            textAnchor="middle"
+            className="text-xs font-bold fill-blue-600"
+            style={{ fontSize: '10px' }}
+          >
+            {v.toFixed(1)}
+          </text>
+        )
+      })}
+    </svg>
+  )
+}
+
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
   const [clusters, setClusters] = useState<Cluster[]>([])
