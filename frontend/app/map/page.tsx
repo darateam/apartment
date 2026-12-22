@@ -243,6 +243,7 @@ export default function MapPage() {
   const [isTyping, setIsTyping] = useState(false)
   const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
+  const [searchLoading, setSearchLoading] = useState(false)
   const [zoomLevel, setZoomLevel] = useState(11)
   const [analysisResult, setAnalysisResult] = useState<string>('')
   const [analysisLoading, setAnalysisLoading] = useState(false)
@@ -528,6 +529,43 @@ export default function MapPage() {
     }
   }
 
+  const handleSearch = async () => {
+    if (!searchTerm.trim() || searchLoading) return
+    
+    const directMatch = dongs.find(d => 
+      d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm) || 
+      `${d.시군구} ${d.행정동}`.includes(searchTerm)
+    )
+    
+    if (directMatch) {
+      handleDongClick(directMatch)
+      return
+    }
+    
+    setSearchLoading(true)
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: searchTerm, dong: null, history: [], allDongs: dongs })
+      })
+      if (!res.ok) throw new Error('검색 실패')
+      const data = await res.json()
+      
+      if (data.foundDong) {
+        const found = dongs.find(d => d.행정동코드 === data.foundDong.행정동코드)
+        if (found) {
+          handleDongClick(found)
+          setSearchTerm('')
+        }
+      }
+    } catch (err) {
+      console.error('검색 오류:', err)
+    } finally {
+      setSearchLoading(false)
+    }
+  }
+
   const clusterNames = [...new Set(dongs.map(d => d.대표특징))].filter(c => c !== '소규모(제외)')
   
   const getStyle = (feature: GeoJSONFeature) => {
@@ -625,24 +663,16 @@ export default function MapPage() {
         <div className="bg-white rounded-lg shadow flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-2 border-b">
             <h3 className="font-semibold text-sm">행정동</h3>
-            <input type="text" placeholder="동 또는 아파트명 검색..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="flex-1 px-2 py-1 text-xs border rounded" />
-            <span className="text-xs text-gray-500">{filteredDongs.filter(d => {
-              if (!searchTerm) return true
-              const term = searchTerm.toLowerCase()
-              return d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm) || 
-                (term.includes('헬리오') && d.행정동.includes('신천')) ||
-                (term.includes('잠실엘스') && d.행정동.includes('잠실')) ||
-                (term.includes('파크리오') && d.행정동.includes('잠실')) ||
-                (term.includes('리센츠') && d.행정동.includes('잠실')) ||
-                (term.includes('레이크팰리스') && d.행정동.includes('잠실')) ||
-                (term.includes('트리지움') && d.행정동.includes('잠실')) ||
-                (term.includes('아시아선수촌') && d.행정동.includes('둔촌')) ||
-                (term.includes('올림픽선수촌') && d.행정동.includes('둔촌')) ||
-                (term.includes('둔촌주공') && d.행정동.includes('둔촌')) ||
-                (term.includes('래미안') && d.시군구.includes(searchTerm.replace('래미안', '').trim())) ||
-                (term.includes('자이') && d.시군구.includes(searchTerm.replace('자이', '').trim())) ||
-                (term.includes('힐스테이트') && d.시군구.includes(searchTerm.replace('힐스테이트', '').trim()))
-            }).length}개</span>
+            <input 
+              type="text" 
+              placeholder="동 또는 아파트명 검색 (Enter)" 
+              value={searchTerm} 
+              onChange={e => setSearchTerm(e.target.value)} 
+              onKeyPress={e => e.key === 'Enter' && handleSearch()}
+              className="flex-1 px-2 py-1 text-xs border rounded" 
+            />
+            {searchLoading && <span className="text-xs text-blue-500">검색중...</span>}
+            <span className="text-xs text-gray-500">{filteredDongs.filter(d => !searchTerm || d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)).length}개</span>
             <a href="/api/export/sample" download className="px-2 py-1 text-xs bg-green-500 text-white rounded">CSV</a>
           </div>
           <div className="flex-1 overflow-auto">
@@ -656,23 +686,7 @@ export default function MapPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredDongs.filter(d => {
-                  if (!searchTerm) return true
-                  const term = searchTerm.toLowerCase()
-                  return d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm) || 
-                    (term.includes('헬리오') && d.행정동.includes('신천')) ||
-                    (term.includes('잠실엘스') && d.행정동.includes('잠실')) ||
-                    (term.includes('파크리오') && d.행정동.includes('잠실')) ||
-                    (term.includes('리센츠') && d.행정동.includes('잠실')) ||
-                    (term.includes('레이크팰리스') && d.행정동.includes('잠실')) ||
-                    (term.includes('트리지움') && d.행정동.includes('잠실')) ||
-                    (term.includes('아시아선수촌') && d.행정동.includes('둔촌')) ||
-                    (term.includes('올림픽선수촌') && d.행정동.includes('둔촌')) ||
-                    (term.includes('둔촌주공') && d.행정동.includes('둔촌')) ||
-                    (term.includes('래미안') && d.시군구.includes(searchTerm.replace('래미안', '').trim())) ||
-                    (term.includes('자이') && d.시군구.includes(searchTerm.replace('자이', '').trim())) ||
-                    (term.includes('힐스테이트') && d.시군구.includes(searchTerm.replace('힐스테이트', '').trim()))
-                }).slice(0, 100).map(dong => (
+                {filteredDongs.filter(d => !searchTerm || d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)).slice(0, 100).map(dong => (
                   <tr key={dong.행정동코드} className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`} onClick={() => handleDongClick(dong)}>
                     <td className="px-2 py-1">{dong.시군구}</td>
                     <td className="px-2 py-1 font-medium">{dong.행정동}</td>
