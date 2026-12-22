@@ -165,13 +165,24 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
   let oneLiner = ''
   const summary = ''
   
-  // 먼저 한 줄 평 찾기: 번호/불릿 없는 첫 번째 긴 문장
+  // 먼저 한 줄 평 찾기
+  let inOneLiner = false
   for (const line of lines) {
-    const cleaned = line.replace(/\*\*/g, '').trim()
+    const cleaned = line.replace(/\*\*/g, '').replace(/^\[|\]$/g, '').trim()
     if (!cleaned) continue
-    if (cleaned === '한 줄 정의' || cleaned === '특징과 전략적 의미') continue
-    if (cleaned.match(/^\d+\.\s/) || cleaned.match(/^[•\-]\s/)) break
-    if (cleaned.length > 15) {
+    if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) {
+      inOneLiner = true
+      continue
+    }
+    if (cleaned === '특징과 전략' || cleaned.includes('특징과 전략') || cleaned.match(/^\d+\.\s/) || cleaned.match(/^[•\-]\s/)) {
+      inOneLiner = false
+      break
+    }
+    if (inOneLiner && cleaned.length > 10) {
+      oneLiner = cleaned
+      break
+    }
+    if (!inOneLiner && cleaned.length > 20 && !cleaned.match(/^\d+\./) && !cleaned.match(/^[•\-]/) && cleaned.includes('동네')) {
       oneLiner = cleaned
       break
     }
