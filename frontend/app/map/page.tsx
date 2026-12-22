@@ -53,14 +53,11 @@ interface GeoJSONData {
 interface ChatMessage {
   role: 'user' | 'assistant' | 'system'
   content: string
-  dongInfo?: Dong
-  clusterInfo?: Cluster
 }
 
-function RadarChart({ dong }: { dong: Dong }) {
-  const size = 180
+function RadarChart({ dong, size = 160 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = 60
+  const radius = size * 0.33
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -83,13 +80,12 @@ function RadarChart({ dong }: { dong: Dong }) {
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 25
+    const r = radius + 20
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
   const dataPoints = values.map((v, i) => getPoint(i, v))
   const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-  
   const baselinePoints = Array.from({ length: 5 }, (_, i) => getPoint(i, 1))
   const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
   
@@ -100,32 +96,24 @@ function RadarChart({ dong }: { dong: Dong }) {
         const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
         return <path key={level} d={gridPath} fill="none" stroke="#e5e7eb" strokeWidth="1" />
       })}
-      
       {Array.from({ length: 5 }, (_, i) => {
         const endPoint = getPoint(i, maxValue)
         return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#e5e7eb" strokeWidth="1" />
       })}
-      
       <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
-      
       <path d={pathD} fill="rgba(59, 130, 246, 0.3)" stroke="#3b82f6" strokeWidth="2" />
-      
-      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="4" fill="#3b82f6" />)}
-      
+      {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#3b82f6" />)}
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
         return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px' }} className="fill-gray-600">{label}</text>
       })}
-      
-      <text x={size - 5} y={size - 5} textAnchor="end" style={{ fontSize: '8px' }} className="fill-orange-500">— 평균(1)</text>
     </svg>
   )
 }
 
-function ClusterRadarChart({ cluster }: { cluster: Cluster }) {
-  const size = 160
+function ClusterRadarChart({ cluster, size = 140 }: { cluster: Cluster, size?: number }) {
   const center = size / 2
-  const radius = 50
+  const radius = size * 0.33
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -148,7 +136,7 @@ function ClusterRadarChart({ cluster }: { cluster: Cluster }) {
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 22
+    const r = radius + 18
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -173,7 +161,7 @@ function ClusterRadarChart({ cluster }: { cluster: Cluster }) {
       {dataPoints.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="#10b981" />)}
       {labels.map((label, i) => {
         const lp = getLabelPoint(i)
-        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px' }} className="fill-gray-600">{label}</text>
+        return <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '9px' }} className="fill-gray-600">{label}</text>
       })}
     </svg>
   )
@@ -206,6 +194,9 @@ export default function MapPage() {
   const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [zoomLevel, setZoomLevel] = useState(11)
+  const [analysisResult, setAnalysisResult] = useState<string>('')
+  const [analysisLoading, setAnalysisLoading] = useState(false)
+  const [showChat, setShowChat] = useState(false)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -327,17 +318,11 @@ export default function MapPage() {
 
   const handleDongClick = async (dong: Dong) => {
     setSelectedDong(dong)
+    setAnalysisResult('')
+    setAnalysisLoading(true)
     
     const mainCluster = clusters.find(c => c.name === dong.대표특징)
     const subCluster = clusters.find(c => c.name === dong.보조특징)
-    
-    const systemMsg: ChatMessage = {
-      role: 'system',
-      content: `📍 ${dong.시군구} ${dong.행정동} 분석을 시작합니다...`,
-      dongInfo: dong
-    }
-    setChatMessages(prev => [...prev, systemMsg])
-    setIsTyping(true)
 
     try {
       const res = await fetch('/api/explain-dong', {
@@ -352,31 +337,18 @@ export default function MapPage() {
       }
 
       const data = await res.json()
-      const assistantMsg: ChatMessage = {
-        role: 'assistant',
-        content: data.explanation,
-        dongInfo: dong,
-        clusterInfo: mainCluster
-      }
-      setChatMessages(prev => [...prev, assistantMsg])
+      setAnalysisResult(data.explanation)
     } catch (err) {
-      const errorMsg: ChatMessage = {
-        role: 'assistant',
-        content: `오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`
-      }
-      setChatMessages(prev => [...prev, errorMsg])
+      setAnalysisResult(`오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`)
     } finally {
-      setIsTyping(false)
+      setAnalysisLoading(false)
     }
   }
 
   const handleSendMessage = async () => {
     if (!inputMessage.trim() || isTyping) return
 
-    const userMsg: ChatMessage = {
-      role: 'user',
-      content: inputMessage
-    }
+    const userMsg: ChatMessage = { role: 'user', content: inputMessage }
     setChatMessages(prev => [...prev, userMsg])
     const currentMessage = inputMessage
     setInputMessage('')
@@ -405,6 +377,7 @@ export default function MapPage() {
         const found = dongs.find(d => d.행정동코드 === data.foundDong.행정동코드)
         if (found) {
           setSelectedDong(found)
+          handleDongClick(found)
           if (data.searchResult) {
             setChatMessages(prev => [...prev, {
               role: 'system',
@@ -414,15 +387,7 @@ export default function MapPage() {
         }
       }
       
-      const foundDongData = data.foundDong 
-        ? dongs.find(d => d.행정동코드 === data.foundDong.행정동코드) 
-        : (selectedDong || undefined)
-      
-      const assistantMsg: ChatMessage = {
-        role: 'assistant',
-        content: data.response,
-        dongInfo: foundDongData
-      }
+      const assistantMsg: ChatMessage = { role: 'assistant', content: data.response }
       setChatMessages(prev => [...prev, assistantMsg])
     } catch (err) {
       const errorMsg: ChatMessage = {
@@ -435,37 +400,26 @@ export default function MapPage() {
     }
   }
 
-  if (!mounted || loading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-      </div>
-    )
-  }
-
   const clusterNames = [...new Set(dongs.map(d => d.대표특징))].filter(c => c !== '소규모(제외)')
-
+  
   const getStyle = (feature: GeoJSONFeature) => {
-    const dongName = feature.properties.temp
-    const dong = dongMap.get(dongName)
+    const dong = dongMap.get(feature.properties.temp)
     const color = dong ? CLUSTER_COLORS[dong.대표특징] || '#607D8B' : '#CCCCCC'
-    const isSelected = selectedDong && dong && dong.행정동코드 === selectedDong.행정동코드
-    
+    const isSelected = selectedDong && dong?.행정동코드 === selectedDong.행정동코드
     return {
       fillColor: color,
       weight: isSelected ? 3 : 1,
       opacity: 1,
-      color: isSelected ? '#000' : '#fff',
+      color: isSelected ? '#1e40af' : '#fff',
       fillOpacity: isSelected ? 0.9 : 0.7
     }
   }
 
   const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
-    const dongName = feature.properties.temp
-    const dong = dongMap.get(dongName)
-    
+    const dong = dongMap.get(feature.properties.temp)
     if (dong) {
-      layer.on({
+      layer.bindTooltip(`${dong.행정동} (${dong.대표특징})`, { sticky: true })
+      ;(layer as L.Path).on({
         click: () => handleDongClick(dong),
         mouseover: (e: L.LeafletMouseEvent) => {
           const target = e.target as L.Path
@@ -474,10 +428,7 @@ export default function MapPage() {
         mouseout: (e: L.LeafletMouseEvent) => {
           const target = e.target as L.Path
           const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
-          target.setStyle({ 
-            weight: isSelected ? 3 : 1, 
-            fillOpacity: isSelected ? 0.9 : 0.7 
-          })
+          target.setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.9 : 0.7 })
         }
       })
     }
@@ -487,11 +438,17 @@ export default function MapPage() {
     ? dongs.filter(d => d.대표특징 === selectedCluster && d.대표특징 !== '소규모(제외)')
     : dongs.filter(d => d.대표특징 !== '소규모(제외)')
 
+  const selectedClusterData = selectedDong ? clusters.find(c => c.name === selectedDong.대표특징) : null
+
+  if (!mounted || loading) {
+    return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div></div>
+  }
+
   return (
     <div className="flex h-[calc(100vh-80px)] gap-4">
-      {/* 왼쪽: 지도 영역 */}
-      <div className="flex-1 flex flex-col space-y-4">
-        <div className="bg-white rounded-lg shadow p-3">
+      {/* 왼쪽: 지도 + 표 */}
+      <div className="w-[55%] flex flex-col space-y-3">
+        <div className="bg-white rounded-lg shadow p-2">
           <div className="flex flex-wrap gap-2 items-center">
             <span className="text-sm text-gray-500">필터:</span>
             <button
@@ -505,11 +462,7 @@ export default function MapPage() {
                 key={cluster}
                 onClick={() => setSelectedCluster(cluster)}
                 className="px-3 py-1 rounded-full text-sm text-white"
-                style={{ 
-                  backgroundColor: selectedCluster === cluster 
-                    ? CLUSTER_COLORS[cluster] 
-                    : `${CLUSTER_COLORS[cluster]}80`
-                }}
+                style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}
               >
                 {cluster}
               </button>
@@ -517,12 +470,8 @@ export default function MapPage() {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '400px' }}>
-          <MapContainer
-            center={[37.5665, 126.9780]}
-            zoom={11}
-            style={{ height: '100%', width: '100%' }}
-          >
+        <div className="bg-white rounded-lg shadow overflow-hidden relative" style={{ height: '350px' }}>
+          <MapContainer center={[37.5665, 126.9780]} zoom={11} style={{ height: '100%', width: '100%' }}>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -548,71 +497,50 @@ export default function MapPage() {
               />
             ))}
           </MapContainer>
-          {zoomLevel >= 14 && (
-            <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
-              업소 {visibleStores.length.toLocaleString()}개 표시 중
-            </div>
-          )}
-          {zoomLevel < 14 && (
-            <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
-              확대하면 업소 위치 표시
-            </div>
-          )}
+          <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
+            {zoomLevel >= 14 ? `업소 ${visibleStores.length.toLocaleString()}개 표시` : '확대하면 업소 표시'}
+          </div>
         </div>
 
         {/* 행정동 표 */}
-        <div className="bg-white rounded-lg shadow flex flex-col" style={{ height: '280px' }}>
+        <div className="bg-white rounded-lg shadow flex-1 flex flex-col overflow-hidden">
           <div className="flex items-center gap-2 p-2 border-b">
-            <h3 className="font-semibold text-sm">행정동 표</h3>
+            <h3 className="font-semibold text-sm">행정동</h3>
             <input
               type="text"
               placeholder="검색..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="flex-1 px-2 py-1 text-xs border rounded focus:ring-1 focus:ring-blue-500"
+              className="flex-1 px-2 py-1 text-xs border rounded"
             />
             <span className="text-xs text-gray-500">{filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).length}개</span>
-            <a href="/api/export/sample" download className="px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600">CSV</a>
+            <a href="/api/export/sample" download className="px-2 py-1 text-xs bg-green-500 text-white rounded">CSV</a>
           </div>
           <div className="flex-1 overflow-auto">
             <table className="min-w-full text-xs">
               <thead className="bg-gray-50 sticky top-0">
                 <tr>
-                  <th className="px-2 py-1.5 text-left font-medium text-gray-500">시군구</th>
-                  <th className="px-2 py-1.5 text-left font-medium text-gray-500">행정동</th>
-                  <th className="px-2 py-1.5 text-left font-medium text-gray-500">대표특징</th>
-                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">업소수</th>
-                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">가족</th>
-                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">생활</th>
-                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">1인</th>
-                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">오피스</th>
-                  <th className="px-2 py-1.5 text-right font-medium text-gray-500">건강</th>
-                  <th className="px-2 py-1.5 text-center font-medium text-gray-500">분석</th>
+                  <th className="px-2 py-1 text-left font-medium text-gray-500">시군구</th>
+                  <th className="px-2 py-1 text-left font-medium text-gray-500">행정동</th>
+                  <th className="px-2 py-1 text-left font-medium text-gray-500">특징</th>
+                  <th className="px-2 py-1 text-right font-medium text-gray-500">업소</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).map(dong => (
+                {filteredDongs.filter(d => searchTerm ? (d.행정동.includes(searchTerm) || d.시군구.includes(searchTerm)) : true).slice(0, 100).map(dong => (
                   <tr 
                     key={dong.행정동코드} 
                     className={`hover:bg-gray-50 cursor-pointer ${selectedDong?.행정동코드 === dong.행정동코드 ? 'bg-blue-50' : ''}`}
                     onClick={() => handleDongClick(dong)}
                   >
-                    <td className="px-2 py-1.5">{dong.시군구}</td>
-                    <td className="px-2 py-1.5 font-medium">{dong.행정동}</td>
-                    <td className="px-2 py-1.5">
+                    <td className="px-2 py-1">{dong.시군구}</td>
+                    <td className="px-2 py-1 font-medium">{dong.행정동}</td>
+                    <td className="px-2 py-1">
                       <span className="px-1.5 py-0.5 text-[10px] rounded-full text-white" style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] || '#607D8B' }}>
                         {dong.대표특징}
                       </span>
                     </td>
-                    <td className="px-2 py-1.5 text-right">{dong.업소수?.toLocaleString()}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.가족지수?.toFixed(1)}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.생활지수?.toFixed(1)}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-600">{dong['1인지수']?.toFixed(1)}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.오피스지수?.toFixed(1)}</td>
-                    <td className="px-2 py-1.5 text-right text-gray-600">{dong.건강지수?.toFixed(1)}</td>
-                    <td className="px-2 py-1.5 text-center">
-                      <button className="px-1.5 py-0.5 text-[10px] bg-blue-500 text-white rounded hover:bg-blue-600">AI</button>
-                    </td>
+                    <td className="px-2 py-1 text-right">{dong.업소수?.toLocaleString()}</td>
                   </tr>
                 ))}
               </tbody>
@@ -621,164 +549,179 @@ export default function MapPage() {
         </div>
       </div>
 
-      {/* 오른쪽: AI 대화창 */}
-      <div className="w-[420px] flex flex-col bg-white rounded-lg shadow">
-        <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-lg">
-          <h2 className="text-lg font-bold text-white">AI 상권 분석</h2>
-          <p className="text-blue-100 text-sm">
-            {selectedDong 
-              ? `${selectedDong.시군구} ${selectedDong.행정동} 분석 중`
-              : '지도에서 행정동을 클릭하세요'}
-          </p>
-        </div>
-
-        {/* 선택된 동 정보 카드 */}
-        {selectedDong && (
-          <div className="p-3 border-b bg-gray-50">
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <span className="font-bold">{selectedDong.시군구} {selectedDong.행정동}</span>
-                <span 
-                  className="ml-2 px-2 py-0.5 text-xs rounded-full text-white"
-                  style={{ backgroundColor: CLUSTER_COLORS[selectedDong.대표특징] }}
-                >
-                  {selectedDong.대표특징}
-                </span>
-              </div>
-              <span className="text-sm text-gray-500">업소 {selectedDong.업소수?.toLocaleString()}개</span>
-            </div>
-            <div className="flex items-start gap-2">
-              <div className="w-[90px] space-y-0.5 text-xs shrink-0">
-                <div className="flex justify-between py-0.5">
-                  <span className="text-gray-500">가족</span>
-                  <span className="font-bold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between py-0.5">
-                  <span className="text-gray-500">생활</span>
-                  <span className="font-bold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between py-0.5">
-                  <span className="text-gray-500">1인</span>
-                  <span className="font-bold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between py-0.5">
-                  <span className="text-gray-500">오피스</span>
-                  <span className="font-bold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between py-0.5">
-                  <span className="text-gray-500">건강</span>
-                  <span className="font-bold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span>
-                </div>
-              </div>
-              <div className="flex-1 flex justify-center">
-                <RadarChart dong={selectedDong} />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* 채팅 메시지 영역 */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {chatMessages.length === 0 && (
-            <div className="text-center text-gray-400 mt-8">
-              <div className="text-4xl mb-4">🏢</div>
-              <p className="font-medium">아파트명이나 동이름을 입력하세요</p>
-              <p className="text-sm mt-1">예: 헬리오시티, 잠실엘스, 여의동</p>
-              <p className="text-xs mt-3">또는 지도에서 행정동을 클릭</p>
-            </div>
-          )}
-          
-          {chatMessages.map((msg, i) => (
-            <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-              <div className={`max-w-[90%] rounded-lg p-3 ${
-                msg.role === 'user' 
-                  ? 'bg-blue-600 text-white' 
-                  : msg.role === 'system'
-                    ? 'bg-yellow-50 text-yellow-800 border border-yellow-200'
-                    : 'bg-gray-100 text-gray-800'
-              }`}>
-                {msg.role === 'assistant' ? (
-                  <div className="prose prose-sm max-w-none">
-                    {(msg.dongInfo || msg.clusterInfo) && (
-                      <div className="mb-3 p-2 bg-white rounded-lg border">
-                        <div className="flex gap-2">
-                          {msg.dongInfo && (
-                            <div className="flex-1 text-center">
-                              <p className="text-xs font-semibold text-blue-600 mb-1">{msg.dongInfo.행정동}</p>
-                              <RadarChart dong={msg.dongInfo} />
-                            </div>
-                          )}
-                          {msg.clusterInfo && (
-                            <div className="flex-1 text-center">
-                              <p className="text-xs font-semibold text-green-600 mb-1">{msg.clusterInfo.name} 평균</p>
-                              <ClusterRadarChart cluster={msg.clusterInfo} />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {msg.content.split('\n').map((line, j) => {
-                      if (line.startsWith('## ')) {
-                        return <h3 key={j} className="text-base font-bold mt-3 mb-1">{line.replace('## ', '')}</h3>
-                      }
-                      if (line.startsWith('**') && line.endsWith('**')) {
-                        return <p key={j} className="font-bold mt-2">{line.replace(/\*\*/g, '')}</p>
-                      }
-                      if (line.match(/^\d\. /)) {
-                        return <p key={j} className="font-semibold mt-2 text-blue-700">{line}</p>
-                      }
-                      if (line.startsWith('   - ')) {
-                        return <p key={j} className="ml-3 text-gray-600">{line.replace('   - ', '• ')}</p>
-                      }
-                      if (line.trim()) {
-                        return <p key={j} className="my-1">{line}</p>
-                      }
-                      return null
-                    })}
+      {/* 오른쪽: 분석 결과 */}
+      <div className="flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden">
+        {selectedDong ? (
+          <>
+            {/* 헤더 */}
+            <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-xl font-bold text-white">{selectedDong.시군구} {selectedDong.행정동}</h2>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="px-2 py-0.5 text-xs rounded-full text-white bg-white/30">{selectedDong.대표특징}</span>
+                    <span className="text-blue-100 text-sm">업소 {selectedDong.업소수?.toLocaleString()}개</span>
                   </div>
-                ) : (
-                  <span className="text-sm">{msg.content}</span>
+                </div>
+                <button onClick={() => setSelectedDong(null)} className="text-white/70 hover:text-white text-xl">×</button>
+              </div>
+            </div>
+
+            {/* 차트 비교 */}
+            <div className="p-3 border-b bg-gray-50">
+              <div className="flex items-center gap-4">
+                <div className="flex-1 text-center">
+                  <p className="text-xs font-semibold text-blue-600 mb-1">{selectedDong.행정동}</p>
+                  <RadarChart dong={selectedDong} size={140} />
+                </div>
+                {selectedClusterData && (
+                  <div className="flex-1 text-center">
+                    <p className="text-xs font-semibold text-green-600 mb-1">{selectedClusterData.name} 평균</p>
+                    <ClusterRadarChart cluster={selectedClusterData} size={140} />
+                  </div>
                 )}
               </div>
             </div>
-          ))}
-          
-          {isTyping && (
-            <div className="flex justify-start">
-              <div className="bg-gray-100 rounded-lg p-3">
-                <div className="flex space-x-1">
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
-                  <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+
+            {/* 분석 결과 */}
+            <div className="flex-1 overflow-y-auto p-4">
+              {analysisLoading ? (
+                <div className="flex items-center justify-center h-32">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+                  <span className="ml-3 text-gray-500">AI 분석 중...</span>
                 </div>
+              ) : analysisResult ? (
+                <div className="prose prose-sm max-w-none">
+                  {analysisResult.split('\n').map((line, i) => {
+                    if (line.startsWith('**한 줄 정의**')) {
+                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-0 mb-2">한 줄 정의</h3>
+                    }
+                    if (line.startsWith('**특징과 전략적 의미**')) {
+                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-4 mb-2">특징과 전략적 의미</h3>
+                    }
+                    if (line.startsWith('**종합 전략 방향**')) {
+                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-4 mb-2">종합 전략 방향</h3>
+                    }
+                    if (line.startsWith('**확인할 것**')) {
+                      return <h3 key={i} className="text-lg font-bold text-blue-800 mt-4 mb-2">확인할 것</h3>
+                    }
+                    if (line.match(/^\d+\.\s/)) {
+                      return <p key={i} className="font-bold text-blue-700 mt-4 mb-1">{line}</p>
+                    }
+                    if (line.startsWith('- 특징:')) {
+                      return <p key={i} className="ml-4 text-gray-700"><span className="font-semibold text-gray-900">특징:</span> {line.replace('- 특징:', '').trim()}</p>
+                    }
+                    if (line.startsWith('- 그래서:')) {
+                      return <p key={i} className="ml-4 text-gray-700 bg-blue-50 p-2 rounded"><span className="font-semibold text-blue-700">그래서:</span> {line.replace('- 그래서:', '').trim()}</p>
+                    }
+                    if (line.startsWith('- 근거:')) {
+                      return <p key={i} className="ml-4 text-gray-500 text-sm"><span className="font-semibold">근거:</span> {line.replace('- 근거:', '').trim()}</p>
+                    }
+                    if (line.startsWith('- 가설')) {
+                      return <p key={i} className="ml-4 text-orange-600 text-sm italic">{line.replace('- ', '')}</p>
+                    }
+                    if (line.trim()) {
+                      return <p key={i} className="my-1">{line}</p>
+                    }
+                    return null
+                  })}
+                </div>
+              ) : (
+                <div className="text-center text-gray-400 mt-8">
+                  <p>분석 결과가 여기에 표시됩니다</p>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center text-gray-400">
+              <div className="text-6xl mb-4">🗺️</div>
+              <p className="text-lg font-medium">지도에서 행정동을 선택하세요</p>
+              <p className="text-sm mt-2">또는 표에서 행정동을 클릭하세요</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 플로팅 채팅 버튼 */}
+      <button
+        onClick={() => setShowChat(true)}
+        className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 flex items-center justify-center z-50"
+      >
+        <span className="text-2xl">💬</span>
+      </button>
+
+      {/* 채팅 팝업 */}
+      {showChat && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center">
+          <div className="bg-white rounded-lg shadow-2xl w-[400px] h-[600px] flex flex-col">
+            <div className="p-4 border-b bg-gradient-to-r from-blue-600 to-blue-700 rounded-t-lg flex items-center justify-between">
+              <div>
+                <h2 className="text-lg font-bold text-white">AI 챗봇</h2>
+                <p className="text-blue-100 text-sm">아파트명이나 동이름으로 검색하세요</p>
+              </div>
+              <button onClick={() => setShowChat(false)} className="text-white/70 hover:text-white text-2xl">×</button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {chatMessages.length === 0 && (
+                <div className="text-center text-gray-400 mt-8">
+                  <div className="text-4xl mb-4">🏢</div>
+                  <p className="font-medium">아파트명이나 동이름을 입력하세요</p>
+                  <p className="text-sm mt-1">예: 헬리오시티, 잠실엘스, 여의동</p>
+                </div>
+              )}
+              
+              {chatMessages.map((msg, i) => (
+                <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[85%] rounded-lg p-3 text-sm ${
+                    msg.role === 'user' 
+                      ? 'bg-blue-600 text-white' 
+                      : msg.role === 'system'
+                        ? 'bg-yellow-50 text-yellow-800 border border-yellow-200'
+                        : 'bg-gray-100 text-gray-800'
+                  }`}>
+                    {msg.content}
+                  </div>
+                </div>
+              ))}
+              
+              {isTyping && (
+                <div className="flex justify-start">
+                  <div className="bg-gray-100 rounded-lg p-3 flex space-x-1">
+                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" />
+                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.1s' }} />
+                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }} />
+                  </div>
+                </div>
+              )}
+              <div ref={chatEndRef} />
+            </div>
+
+            <div className="p-4 border-t">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={inputMessage}
+                  onChange={e => setInputMessage(e.target.value)}
+                  onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
+                  placeholder="아파트명 또는 동이름 입력..."
+                  disabled={isTyping}
+                  className="flex-1 px-4 py-2 border rounded-lg text-sm"
+                />
+                <button
+                  onClick={handleSendMessage}
+                  disabled={isTyping || !inputMessage.trim()}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm disabled:bg-gray-300"
+                >
+                  전송
+                </button>
               </div>
             </div>
-          )}
-          <div ref={chatEndRef} />
-        </div>
-
-        {/* 입력창 */}
-        <div className="p-4 border-t">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={inputMessage}
-              onChange={e => setInputMessage(e.target.value)}
-              onKeyPress={e => e.key === 'Enter' && handleSendMessage()}
-              placeholder={selectedDong ? "추가 질문을 입력하세요..." : "아파트명 또는 동이름 입력..."}
-              disabled={isTyping}
-              className="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
-            />
-            <button
-              onClick={handleSendMessage}
-              disabled={isTyping || !inputMessage.trim()}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
-            >
-              전송
-            </button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }
