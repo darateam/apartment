@@ -84,7 +84,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.28
+  const radius = size * 0.38
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -965,13 +965,13 @@ export default function MapPage() {
               </div>
             </div>
 
-            <div className="p-3 border-b bg-gray-50">
+            <div className="p-4 border-b bg-gray-50">
               {/* 차트 3 : 지수 7 */}
               <div className="flex items-start gap-3">
-                <div className="w-[30%] flex-shrink-0 flex justify-center">
-                  <RadarChart dong={selectedDong} size={100} />
+                <div className="w-[35%] flex-shrink-0 flex justify-center">
+                  <RadarChart dong={selectedDong} size={130} />
                 </div>
-                <div className="w-[70%]">
+                <div className="w-[65%]">
                   <table className="w-full text-[10px] text-gray-800">
                     <tbody>
                       <tr><td className="py-0.5 font-medium">가족 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.가족지수?.toFixed(2)}</td><td className="py-0.5 pl-2">아이 키우는 동네</td></tr>
