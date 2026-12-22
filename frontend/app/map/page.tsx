@@ -512,12 +512,10 @@ export default function MapPage() {
         currentSection = { title: cleaned }
       } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
         if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징:\s*/, '')
-      } else if (cleaned.startsWith('- 그래서:') || cleaned.startsWith('그래서:')) {
-        if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*그래서:\s*/, '')
+      } else if (cleaned.startsWith('- 전략 Tip:') || cleaned.startsWith('전략 Tip:') || cleaned.startsWith('- 그래서:') || cleaned.startsWith('그래서:')) {
+        if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략 Tip|그래서):\s*/, '')
       } else if (cleaned.startsWith('- 근거:') || cleaned.startsWith('근거:')) {
         if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거:\s*/, '')
-      } else if (cleaned.startsWith('- 가설') || cleaned.startsWith('가설')) {
-        if (currentSection) currentSection.hypothesis = cleaned.replace(/^-?\s*/, '')
       }
     })
     if (currentSection) sections.push(currentSection)
@@ -657,9 +655,8 @@ export default function MapPage() {
                   {parseAnalysis(analysisResult).sections.map((section, i) => (
                     <ToggleSection key={i} title={section.title}>
                       {section.feature && <p className="mb-2 text-sm leading-relaxed"><span className="text-gray-500">특징:</span> {section.feature}</p>}
-                      {section.strategy && <p className="mb-2 text-sm leading-relaxed bg-blue-50 p-2 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
-                      {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
-                      {section.hypothesis && <p className="text-orange-600 text-xs leading-relaxed italic">{section.hypothesis}</p>}
+                      {section.strategy && <p className="mb-2 text-sm leading-relaxed bg-blue-50 p-2 rounded"><span className="text-blue-600">전략 Tip:</span> {section.strategy}</p>}
+                        {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
                     </ToggleSection>
                   ))}
                   {parseAnalysis(analysisResult).summary && (
