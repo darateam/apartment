@@ -177,45 +177,65 @@ export default function MapPage() {
   }, [chatMessages])
 
   const visibleStores = useMemo(() => {
-    if (!geoData || !dongs.length || zoomLevel < 14) return []
-    
-    const generatedStores: Store[] = []
-    const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
-    
-    const targetDongs = selectedDong 
-      ? [selectedDong] 
-      : (selectedCluster ? dongs.filter(d => d.대표특징 === selectedCluster) : dongs.slice(0, 10))
-    
-    targetDongs.forEach(dong => {
-      if (dong.대표특징 === '소규모(제외)') return
+    try {
+      if (!geoData || !dongs.length || zoomLevel < 14) return []
       
-      const feature = geoData.features.find(f => f.properties.temp === `${dong.시군구} ${dong.행정동}`)
-      if (!feature) return
+      const generatedStores: Store[] = []
+      const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
       
-      const coords = feature.geometry.coordinates
-      if (!coords || !coords[0]) return
+      const targetDongs = selectedDong 
+        ? [selectedDong] 
+        : (selectedCluster ? dongs.filter(d => d.대표특징 === selectedCluster).slice(0, 5) : dongs.slice(0, 5))
       
-      const polygon = coords[0] as number[][]
-      const bounds = polygon.reduce((acc, [lng, lat]) => ({
-        minLat: Math.min(acc.minLat, lat),
-        maxLat: Math.max(acc.maxLat, lat),
-        minLng: Math.min(acc.minLng, lng),
-        maxLng: Math.max(acc.maxLng, lng)
-      }), { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
+      targetDongs.forEach(dong => {
+        if (!dong || dong.대표특징 === '소규모(제외)') return
+        
+        const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
+        if (!feature?.geometry?.coordinates) return
+        
+        const coords = feature.geometry.coordinates
+        if (!Array.isArray(coords) || coords.length === 0) return
+        
+        let polygon: number[][] = []
+        if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && typeof coords[0][0][0] === 'number') {
+          polygon = coords[0] as number[][]
+        } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && Array.isArray(coords[0][0][0])) {
+          polygon = coords[0][0] as number[][]
+        }
+        
+        if (!polygon.length) return
+        
+        const bounds = polygon.reduce((acc, coord) => {
+          if (!Array.isArray(coord) || coord.length < 2) return acc
+          const [lng, lat] = coord
+          if (typeof lng !== 'number' || typeof lat !== 'number') return acc
+          return {
+            minLat: Math.min(acc.minLat, lat),
+            maxLat: Math.max(acc.maxLat, lat),
+            minLng: Math.min(acc.minLng, lng),
+            maxLng: Math.max(acc.maxLng, lng)
+          }
+        }, { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
+        
+        if (bounds.minLat === 90) return
+        
+        const storeCount = Math.min(dong.업소수 || 30, 30)
+        for (let i = 0; i < storeCount; i++) {
+          generatedStores.push({
+            id: `${dong.행정동코드}-${i}`,
+            lat: bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat),
+            lng: bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng),
+            dongCode: dong.행정동코드,
+            type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
+          })
+        }
+      })
       
-      const storeCount = Math.min(dong.업소수 || 30, 50)
-      for (let i = 0; i < storeCount; i++) {
-        generatedStores.push({
-          id: `${dong.행정동코드}-${i}`,
-          lat: bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat),
-          lng: bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng),
-          dongCode: dong.행정동코드,
-          type: storeTypes[Math.floor(Math.random() * storeTypes.length)]
-        })
-      }
-    })
-    
-    return generatedStores
+      return generatedStores
+    } catch (e) {
+      console.error('visibleStores error:', e)
+      return []
+    }
   }, [geoData, dongs, zoomLevel, selectedDong, selectedCluster])
 
   const dongMap = useMemo(() => {
