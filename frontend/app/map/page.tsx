@@ -72,7 +72,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.30
+  const radius = size * 0.25
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -92,7 +92,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 25
+    const r = radius + 20
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -724,7 +724,7 @@ export default function MapPage() {
             <div className="p-4 border-b bg-gray-50">
               <div className="flex items-start gap-4">
                 <div className="shrink-0">
-                  <RadarChart dong={selectedDong} size={140} />
+                  <RadarChart dong={selectedDong} size={160} />
                 </div>
                 <div className="flex-1 pt-2">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
