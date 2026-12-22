@@ -25,21 +25,21 @@ import 'leaflet/dist/leaflet.css'
 
 const STORE_COLORS: Record<string, string> = {
   '편의점': '#0000FF',
-  '코인세탁': '#00BFFF',
+  '코인세탁': '#00CED1',
   '학원': '#FF8C00',
   '소아과': '#FF1493',
-  '슈퍼마켓': '#00FF00',
+  '슈퍼마켓': '#228B22',
   '미용실': '#9400D3',
-  '세탁소': '#00CED1',
-  '약국': '#8A2BE2',
+  '세탁소': '#4682B4',
+  '약국': '#8B0000',
   '병원': '#FF0000',
-  '카페': '#FFD700',
-  '음식점': '#FF4500',
-  '주점': '#FF6600',
-  '숙박': '#FF00FF',
-  '부동산': '#4169E1',
-  '헬스장': '#32CD32',
-  '필라테스': '#20B2AA'
+  '카페': '#32CD32',
+  '음식점': '#0000CD',
+  '주점': '#FF00FF',
+  '숙박': '#FFD700',
+  '부동산': '#8A2BE2',
+  '헬스장': '#00FF7F',
+  '필라테스': '#FF6347'
 }
 
 interface Store {
@@ -493,7 +493,7 @@ export default function MapPage() {
         storeTypes.forEach(t => types.add(t))
       }
     })
-    return types.size > 0 ? Array.from(types) : ['음식', '소매', '서비스', '의료', '교육']
+    return types.size > 0 ? Array.from(types) : Object.keys(STORE_COLORS)
   }
 
   const filteredHeatmapData = useMemo(() => {
