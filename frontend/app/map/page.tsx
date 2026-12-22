@@ -144,6 +144,72 @@ function FlyToHandlerInner({ bounds }: { bounds: DongBounds | null }) {
 }
 const FlyToHandler = dynamic(() => Promise.resolve(FlyToHandlerInner), { ssr: false })
 
+function parseAnalysisText(text: string): { oneLiner: string, sections: { title: string, feature?: string, strategy?: string, evidence?: string }[], summary: string } {
+  const sections: { title: string, feature?: string, strategy?: string, evidence?: string }[] = []
+  const lines = text.split('\n')
+  let currentSection: { title: string, feature?: string, strategy?: string, evidence?: string } | null = null
+  let oneLiner = ''
+  let summary = ''
+  let inOneLiner = false
+  let inSummary = false
+  let inCheckSection = false
+  
+  lines.forEach(line => {
+    const cleaned = line.replace(/\*\*/g, '').trim()
+    if (!cleaned) return
+    
+    if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) {
+      inOneLiner = true
+      inSummary = false
+      return
+    }
+    if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) {
+      inOneLiner = false
+      inSummary = false
+      return
+    }
+    if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) {
+      inOneLiner = false
+      inSummary = true
+      inCheckSection = false
+      return
+    }
+    if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) {
+      inCheckSection = true
+      inSummary = false
+      return
+    }
+    
+    if (inCheckSection) return
+    
+    if (inOneLiner && !oneLiner) {
+      oneLiner = cleaned
+      inOneLiner = false
+      return
+    }
+    
+    if (inSummary && !summary) {
+      summary = cleaned
+      inSummary = false
+      return
+    }
+    
+    if (cleaned.match(/^\d+\.\s/)) {
+      if (currentSection) sections.push(currentSection)
+      currentSection = { title: cleaned }
+    } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
+      if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징:\s*/, '')
+    } else if (cleaned.startsWith('- 전략 Tip:') || cleaned.startsWith('전략 Tip:') || cleaned.startsWith('- 그래서:') || cleaned.startsWith('그래서:')) {
+      if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략 Tip|그래서):\s*/, '')
+    } else if (cleaned.startsWith('- 근거:') || cleaned.startsWith('근거:')) {
+      if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거:\s*/, '')
+    }
+  })
+  if (currentSection) sections.push(currentSection)
+  
+  return { oneLiner, sections, summary }
+}
+
 function ToggleSection({ title, children, defaultOpen = false, isActive = false, onToggle }: { title: string, children: React.ReactNode, defaultOpen?: boolean, isActive?: boolean, onToggle?: () => void }) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
   return (
@@ -351,7 +417,7 @@ export default function MapPage() {
   const filteredHeatmapData = useMemo(() => {
     if (selectedStrategy === null || !analysisResult) return heatmapData
     
-    const parsed = parseAnalysis(analysisResult)
+    const parsed = parseAnalysisText(analysisResult)
     const section = parsed.sections[selectedStrategy]
     if (!section) return heatmapData
     
@@ -505,72 +571,6 @@ export default function MapPage() {
     return features.slice(0, 4)
   }
 
-  const parseAnalysis = (text: string): { oneLiner: string, sections: AnalysisSection[], summary: string } => {
-    const sections: AnalysisSection[] = []
-    const lines = text.split('\n')
-    let currentSection: AnalysisSection | null = null
-    let oneLiner = ''
-    let summary = ''
-    let inOneLiner = false
-    let inSummary = false
-    let inCheckSection = false
-    
-    lines.forEach(line => {
-      const cleaned = line.replace(/\*\*/g, '').trim()
-      if (!cleaned) return
-      
-      if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) {
-        inOneLiner = true
-        inSummary = false
-        return
-      }
-      if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) {
-        inOneLiner = false
-        inSummary = false
-        return
-      }
-      if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) {
-        inOneLiner = false
-        inSummary = true
-        inCheckSection = false
-        return
-      }
-      if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) {
-        inCheckSection = true
-        inSummary = false
-        return
-      }
-      
-      if (inCheckSection) return
-      
-      if (inOneLiner && !oneLiner) {
-        oneLiner = cleaned
-        inOneLiner = false
-        return
-      }
-      
-      if (inSummary && !summary) {
-        summary = cleaned
-        inSummary = false
-        return
-      }
-      
-      if (cleaned.match(/^\d+\.\s/)) {
-        if (currentSection) sections.push(currentSection)
-        currentSection = { title: cleaned }
-      } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
-        if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*특징:\s*/, '')
-      } else if (cleaned.startsWith('- 전략 Tip:') || cleaned.startsWith('전략 Tip:') || cleaned.startsWith('- 그래서:') || cleaned.startsWith('그래서:')) {
-        if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략 Tip|그래서):\s*/, '')
-      } else if (cleaned.startsWith('- 근거:') || cleaned.startsWith('근거:')) {
-        if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거:\s*/, '')
-      }
-    })
-    if (currentSection) sections.push(currentSection)
-    
-    return { oneLiner, sections, summary }
-  }
-
   if (!mounted || loading) {
     return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div></div>
   }
@@ -606,15 +606,6 @@ export default function MapPage() {
               ]
             })}
           </MapContainer>
-          {heatmapData.length > 0 && (
-            <div className="absolute top-2 right-2 bg-white/90 px-2 py-1.5 rounded shadow text-xs z-[1000]">
-              <div className="font-semibold mb-1">업종 히트맵 ({visibleStores.length}개)</div>
-              {Object.entries(STORE_COLORS).map(([type, color]) => (
-                <div key={type} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color, opacity: 0.7 }}></span><span>{type}</span></div>
-              ))}
-              <div className="mt-1 pt-1 border-t text-[10px] text-gray-500">진할수록 밀집</div>
-            </div>
-          )}
         </div>
 
         {/* 행정동 표 */}
@@ -673,8 +664,8 @@ export default function MapPage() {
                   <RadarChart dong={selectedDong} size={150} />
                 </div>
                 <div className="flex-1 pt-1">
-                  {analysisResult && parseAnalysis(analysisResult).oneLiner ? (
-                    <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysis(analysisResult).oneLiner}</p>
+                  {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
+                    <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : (
                     <ul className="space-y-1.5">
                       {getDongFeatures(selectedDong).map((f, i) => (
@@ -697,7 +688,7 @@ export default function MapPage() {
                 </div>
               ) : analysisResult ? (
                 <div>
-                  {parseAnalysis(analysisResult).sections.map((section, i) => (
+                  {parseAnalysisText(analysisResult).sections.map((section, i) => (
                     <ToggleSection 
                       key={i} 
                       title={section.title}
