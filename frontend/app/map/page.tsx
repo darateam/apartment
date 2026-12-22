@@ -84,7 +84,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.38
+  const radius = size * 0.30
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -106,7 +106,7 @@ function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 18
+    const r = radius + 14
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -966,19 +966,11 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              <div className="flex items-start gap-2">
-                <div className="flex-shrink-0">
-                  <RadarChart dong={selectedDong} size={120} />
+              <div className="flex items-center gap-3">
+                <div className="w-[30%] flex-shrink-0 flex justify-center">
+                  <RadarChart dong={selectedDong} size={110} />
                 </div>
-                <div className="text-[10px] space-y-0.5 min-w-[70px]">
-                  <p><span className="text-orange-600 font-medium">가족</span> <span className="text-blue-600 font-semibold">{selectedDong.가족지수?.toFixed(2)}</span></p>
-                  <p><span className="text-green-600 font-medium">생활</span> <span className="text-blue-600 font-semibold">{selectedDong.생활지수?.toFixed(2)}</span></p>
-                  <p><span className="text-cyan-600 font-medium">1인</span> <span className="text-blue-600 font-semibold">{selectedDong['1인지수']?.toFixed(2)}</span></p>
-                  <p><span className="text-blue-600 font-medium">오피스</span> <span className="text-blue-600 font-semibold">{selectedDong.오피스지수?.toFixed(2)}</span></p>
-                  <p><span className="text-red-600 font-medium">건강</span> <span className="text-blue-600 font-semibold">{selectedDong.건강지수?.toFixed(2)}</span></p>
-                  <p className="text-gray-400 text-[9px] pt-0.5">1=평균</p>
-                </div>
-                <div className="flex-1 text-[10px] text-gray-600 leading-relaxed">
+                <div className="w-[70%] text-xs text-gray-700 leading-relaxed">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p>{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : analysisLoading ? (
