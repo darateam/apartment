@@ -497,7 +497,7 @@ export default function MapPage() {
         storeTypes.forEach(t => types.add(t))
       }
     })
-    return types.size > 0 ? Array.from(types) : Object.keys(STORE_COLORS)
+    return Array.from(types)
   }
 
   const filteredHeatmapData = useMemo(() => {
@@ -856,45 +856,9 @@ export default function MapPage() {
                         </div>
                       )}
                       {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
-                      {(() => {
-                        const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
-                        const types = getStoreTypesForStrategy(strategyText)
-                        if (types.length === 5) return null
-                        return (
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] text-gray-400">관련 업종:</span>
-                            {types.map(type => (
-                              <span key={type} className="flex items-center gap-1">
-                                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: STORE_COLORS[type] }}></span>
-                                <span className="text-[10px] text-gray-500">{type}</span>
-                              </span>
-                            ))}
-                          </div>
-                        )
-                      })()}
                     </ToggleSection>
                   ))}
                   
-                  {selectedStrategy !== null && (() => {
-                    const parsed = parseAnalysisText(analysisResult)
-                    const section = parsed.sections[selectedStrategy]
-                    if (!section) return null
-                    const strategyText = `${section.title} ${section.feature || ''} ${section.strategy || ''}`
-                    const allowedTypes = getStoreTypesForStrategy(strategyText)
-                    return (
-                      <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-                        <p className="text-xs font-semibold text-gray-600 mb-2">지도에 표시된 업종</p>
-                        <div className="flex flex-wrap gap-3">
-                          {allowedTypes.map(type => (
-                            <div key={type} className="flex items-center gap-1.5">
-                              <span className="w-3 h-3 rounded-full border border-gray-300" style={{ backgroundColor: STORE_COLORS[type] || '#6b7280' }}></span>
-                              <span className="text-xs text-gray-600">{type}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )
-                  })()}
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
