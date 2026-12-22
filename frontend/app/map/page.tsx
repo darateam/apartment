@@ -150,12 +150,12 @@ function ToggleSection({ title, children, defaultOpen = false }: { title: string
     <div className="border-b border-gray-100">
       <button 
         onClick={() => setIsOpen(!isOpen)} 
-        className="w-full flex items-center justify-between py-2 text-left hover:bg-gray-50"
+        className="w-full flex items-center justify-between py-3 text-left hover:bg-gray-50"
       >
-        <span className="font-semibold text-xs text-blue-700">{title}</span>
-        <span className="text-gray-400 text-xs">{isOpen ? '▲' : '▼'}</span>
+        <span className="font-semibold text-sm text-blue-700">{title}</span>
+        <span className="text-gray-400 text-sm">{isOpen ? '▲' : '▼'}</span>
       </button>
-      {isOpen && <div className="pb-2 pl-3 text-xs text-gray-700">{children}</div>}
+      {isOpen && <div className="pb-3 pl-4 text-sm text-gray-700">{children}</div>}
     </div>
   )
 }
@@ -568,11 +568,11 @@ export default function MapPage() {
                 </div>
                 <div className="flex-1 pt-1">
                   {analysisResult && parseAnalysis(analysisResult).oneLiner ? (
-                    <p className="text-xs text-gray-700 leading-relaxed">{parseAnalysis(analysisResult).oneLiner}</p>
+                    <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysis(analysisResult).oneLiner}</p>
                   ) : (
-                    <ul className="space-y-1">
+                    <ul className="space-y-1.5">
                       {getDongFeatures(selectedDong).map((f, i) => (
-                        <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
+                        <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
                           <span className="text-blue-500">•</span>
                           <span>{f}</span>
                         </li>
@@ -593,16 +593,16 @@ export default function MapPage() {
                 <div>
                   {parseAnalysis(analysisResult).sections.map((section, i) => (
                     <ToggleSection key={i} title={section.title}>
-                      {section.feature && <p className="mb-1 text-xs"><span className="text-gray-500">특징:</span> {section.feature}</p>}
-                      {section.strategy && <p className="mb-1 text-xs bg-blue-50 p-1.5 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
-                      {section.evidence && <p className="mb-1 text-gray-500 text-[10px]">근거: {section.evidence}</p>}
-                      {section.hypothesis && <p className="text-orange-600 text-[10px] italic">{section.hypothesis}</p>}
+                      {section.feature && <p className="mb-2 text-sm leading-relaxed"><span className="text-gray-500">특징:</span> {section.feature}</p>}
+                      {section.strategy && <p className="mb-2 text-sm leading-relaxed bg-blue-50 p-2 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
+                      {section.evidence && <p className="mb-2 text-gray-500 text-xs leading-relaxed">근거: {section.evidence}</p>}
+                      {section.hypothesis && <p className="text-orange-600 text-xs leading-relaxed italic">{section.hypothesis}</p>}
                     </ToggleSection>
                   ))}
                   {parseAnalysis(analysisResult).summary && (
-                    <div className="mt-3 p-3 bg-gray-100 rounded-lg border-l-4 border-gray-400">
-                      <p className="text-xs font-semibold text-gray-600 mb-1">종합의견</p>
-                      <p className="text-xs text-gray-700">{parseAnalysis(analysisResult).summary}</p>
+                    <div className="mt-4 p-3 bg-gray-100 rounded-lg border-l-4 border-gray-400">
+                      <p className="text-sm font-semibold text-gray-600 mb-2">종합의견</p>
+                      <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysis(analysisResult).summary}</p>
                     </div>
                   )}
                 </div>
