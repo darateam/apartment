@@ -92,12 +92,7 @@ export default function ClusterCard({ cluster }: Props) {
           </div>
         </div>
 
-        <div className="mt-2 p-2 bg-blue-50 rounded text-[10px]">
-          <p className="text-blue-700 font-semibold mb-0.5">타겟</p>
-          <p className="text-gray-600">{details.target}</p>
-        </div>
-
-        <div className="mt-1.5 text-[10px]">
+        <div className="mt-2 text-[10px]">
           <p className="text-gray-400 mb-0.5">대표 동</p>
           <p className="text-gray-600">{cluster.top_dongs.slice(0, 3).join(', ')}</p>
         </div>
