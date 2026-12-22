@@ -258,7 +258,7 @@ export default function MapPage() {
         if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && typeof coords[0][0][0] === 'number') {
           polygon = coords[0] as number[][]
         } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && Array.isArray(coords[0][0][0])) {
-          polygon = coords[0][0] as number[][]
+          polygon = (coords[0] as unknown as number[][][])[0]
         }
         
         if (!polygon.length) return
