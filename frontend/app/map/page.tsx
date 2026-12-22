@@ -965,31 +965,48 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 차트 | 지수표 | 설명 */}
-              <div className="flex items-start gap-2">
-                <div className="flex-shrink-0">
-                  <RadarChart dong={selectedDong} size={110} />
-                </div>
-                <div className="text-[10px] text-gray-800">
-                  <table>
-                    <tbody>
-                      <tr><td className="py-0.5 pr-1">가족 지수</td><td className="py-0.5 text-right">{selectedDong.가족지수?.toFixed(2)}</td></tr>
-                      <tr><td className="py-0.5 pr-1">생활 지수</td><td className="py-0.5 text-right">{selectedDong.생활지수?.toFixed(2)}</td></tr>
-                      <tr><td className="py-0.5 pr-1">1인 지수</td><td className="py-0.5 text-right">{selectedDong['1인지수']?.toFixed(2)}</td></tr>
-                      <tr><td className="py-0.5 pr-1">오피스 지수</td><td className="py-0.5 text-right">{selectedDong.오피스지수?.toFixed(2)}</td></tr>
-                      <tr><td className="py-0.5 pr-1">건강 지수</td><td className="py-0.5 text-right">{selectedDong.건강지수?.toFixed(2)}</td></tr>
-                    </tbody>
-                  </table>
-                  <p className="text-[9px] text-gray-400">1=서울평균</p>
-                </div>
-                <div className="text-[10px] text-gray-600 space-y-0.5">
-                  <p><span className="font-medium">가족 지수</span>: 아이 키우는 동네</p>
-                  <p><span className="font-medium">생활 지수</span>: 장 보는 주거지</p>
-                  <p><span className="font-medium">1인 지수</span>: 학생·청년 동네</p>
-                  <p><span className="font-medium">오피스 지수</span>: 직장인 업무지구</p>
-                  <p><span className="font-medium">건강 지수</span>: 운동에 돈 쓰는 동네</p>
-                </div>
+              {/* 차트 */}
+              <div className="flex justify-center mb-2">
+                <RadarChart dong={selectedDong} size={120} />
               </div>
+              {/* 지수 표 */}
+              <table className="w-full text-[11px]">
+                <thead>
+                  <tr className="border-b">
+                    <th className="py-1 pr-3 text-left font-semibold text-gray-600">지수</th>
+                    <th className="py-1 px-3 text-left font-semibold text-gray-600">특징</th>
+                    <th className="py-1 pl-3 text-left font-semibold text-gray-600">관련 업종</th>
+                  </tr>
+                </thead>
+                <tbody className="text-gray-800">
+                  <tr className="border-b border-gray-100">
+                    <td className="py-1 pr-3">가족지수 <span className="text-blue-600 font-semibold">{selectedDong.가족지수?.toFixed(2)}</span></td>
+                    <td className="py-1 px-3">아이 키우는 집이 많은 동네</td>
+                    <td className="py-1 pl-3 text-amber-600">학원·소아과·태권도·유아용품 가게 등</td>
+                  </tr>
+                  <tr className="border-b border-gray-100">
+                    <td className="py-1 pr-3">생활지수 <span className="text-blue-600 font-semibold">{selectedDong.생활지수?.toFixed(2)}</span></td>
+                    <td className="py-1 px-3">오래 살며 동네에서 장 보는 주거지</td>
+                    <td className="py-1 pl-3 text-amber-600">슈퍼·세탁소·미용실·반찬·정육·청과</td>
+                  </tr>
+                  <tr className="border-b border-gray-100">
+                    <td className="py-1 pr-3">1인지수 <span className="text-blue-600 font-semibold">{selectedDong['1인지수']?.toFixed(2)}</span></td>
+                    <td className="py-1 px-3">혼자 사는 학생·청년이 많은 동네</td>
+                    <td className="py-1 pl-3 text-amber-600">고시원·빨래방·편의점·스터디카페</td>
+                  </tr>
+                  <tr className="border-b border-gray-100">
+                    <td className="py-1 pr-3">오피스지수 <span className="text-blue-600 font-semibold">{selectedDong.오피스지수?.toFixed(2)}</span></td>
+                    <td className="py-1 px-3">직장인이 낮에 머무는 업무지구</td>
+                    <td className="py-1 pl-3 text-amber-600">컨설팅·광고·디자인·법무·세무 사무실 등</td>
+                  </tr>
+                  <tr>
+                    <td className="py-1 pr-3">건강지수 <span className="text-blue-600 font-semibold">{selectedDong.건강지수?.toFixed(2)}</span></td>
+                    <td className="py-1 px-3">운동·건강에 돈 쓰는 동네</td>
+                    <td className="py-1 pl-3 text-amber-600">필라테스·헬스장·약국·건강식품·체형관리</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="text-[9px] text-gray-400 mt-1">1=서울평균</p>
               {/* 한줄평 */}
               {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                 <p className="mt-2 text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
