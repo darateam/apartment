@@ -23,12 +23,27 @@ const CircleMarker = dynamic(
 
 import 'leaflet/dist/leaflet.css'
 
+const STORE_COLORS: Record<string, string> = {
+  '음식': '#ef4444',
+  '소매': '#3b82f6', 
+  '서비스': '#10b981',
+  '의료': '#8b5cf6',
+  '교육': '#f59e0b'
+}
+
 interface Store {
   id: string
   lat: number
   lng: number
   dongCode: string
   type: string
+}
+
+interface DongBounds {
+  minLat: number
+  maxLat: number
+  minLng: number
+  maxLng: number
 }
 
 interface GeoJSONFeature {
@@ -179,6 +194,26 @@ function ZoomHandlerInner({ onZoomChange }: { onZoomChange: (zoom: number) => vo
 
 const ZoomHandler = dynamic(() => Promise.resolve(ZoomHandlerInner), { ssr: false })
 
+function FlyToHandlerInner({ bounds }: { bounds: DongBounds | null }) {
+  const { useMap } = require('react-leaflet')
+  const L = require('leaflet')
+  const map = useMap()
+  
+  useEffect(() => {
+    if (bounds) {
+      const leafletBounds = L.latLngBounds(
+        [bounds.minLat, bounds.minLng],
+        [bounds.maxLat, bounds.maxLng]
+      )
+      map.flyToBounds(leafletBounds, { padding: [30, 30], duration: 0.5 })
+    }
+  }, [bounds, map, L])
+  
+  return null
+}
+
+const FlyToHandler = dynamic(() => Promise.resolve(FlyToHandlerInner), { ssr: false })
+
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
   const [clusters, setClusters] = useState<Cluster[]>([])
@@ -197,6 +232,7 @@ export default function MapPage() {
   const [analysisResult, setAnalysisResult] = useState<string>('')
   const [analysisLoading, setAnalysisLoading] = useState(false)
   const [showChat, setShowChat] = useState(false)
+  const [selectedDongBounds, setSelectedDongBounds] = useState<DongBounds | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -227,14 +263,15 @@ export default function MapPage() {
 
   const visibleStores = useMemo(() => {
     try {
-      if (!geoData || !dongs.length || zoomLevel < 14) return []
+      if (!geoData || !dongs.length) return []
+      if (!selectedDong && zoomLevel < 14) return []
       
       const generatedStores: Store[] = []
       const storeTypes = ['음식', '소매', '서비스', '의료', '교육']
       
       const targetDongs = selectedDong 
         ? [selectedDong] 
-        : (selectedCluster ? dongs.filter(d => d.대표특징 === selectedCluster).slice(0, 5) : dongs.slice(0, 5))
+        : (selectedCluster ? dongs.filter(d => d.대표특징 === selectedCluster).slice(0, 3) : dongs.slice(0, 3))
       
       targetDongs.forEach(dong => {
         if (!dong || dong.대표특징 === '소규모(제외)') return
@@ -268,7 +305,7 @@ export default function MapPage() {
         
         if (bounds.minLat === 90) return
         
-        const storeCount = Math.min(dong.업소수 || 30, 30)
+        const storeCount = selectedDong ? Math.min(dong.업소수 || 50, 100) : Math.min(dong.업소수 || 30, 30)
         for (let i = 0; i < storeCount; i++) {
           generatedStores.push({
             id: `${dong.행정동코드}-${i}`,
@@ -320,6 +357,37 @@ export default function MapPage() {
     setSelectedDong(dong)
     setAnalysisResult('')
     setAnalysisLoading(true)
+    
+    if (geoData) {
+      const feature = geoData.features.find(f => f.properties?.temp === `${dong.시군구} ${dong.행정동}`)
+      if (feature?.geometry?.coordinates) {
+        const coords = feature.geometry.coordinates
+        let polygon: number[][] = []
+        if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && typeof coords[0][0][0] === 'number') {
+          polygon = coords[0] as number[][]
+        } else if (Array.isArray(coords[0]) && Array.isArray(coords[0][0]) && Array.isArray(coords[0][0][0])) {
+          polygon = (coords[0] as unknown as number[][][])[0]
+        }
+        
+        if (polygon.length) {
+          const bounds = polygon.reduce((acc, coord) => {
+            if (!Array.isArray(coord) || coord.length < 2) return acc
+            const [lng, lat] = coord
+            if (typeof lng !== 'number' || typeof lat !== 'number') return acc
+            return {
+              minLat: Math.min(acc.minLat, lat),
+              maxLat: Math.max(acc.maxLat, lat),
+              minLng: Math.min(acc.minLng, lng),
+              maxLng: Math.max(acc.maxLng, lng)
+            }
+          }, { minLat: 90, maxLat: -90, minLng: 180, maxLng: -180 })
+          
+          if (bounds.minLat !== 90) {
+            setSelectedDongBounds(bounds)
+          }
+        }
+      }
+    }
     
     const mainCluster = clusters.find(c => c.name === dong.대표특징)
     const subCluster = clusters.find(c => c.name === dong.보조특징)
@@ -485,20 +553,32 @@ export default function MapPage() {
               />
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
-            {zoomLevel >= 14 && visibleStores.map(store => (
+            <FlyToHandler bounds={selectedDongBounds} />
+            {visibleStores.map(store => (
               <CircleMarker
                 key={store.id}
                 center={[store.lat, store.lng]}
-                radius={3}
-                fillColor="#ff6b6b"
+                radius={4}
+                fillColor={STORE_COLORS[store.type] || '#888'}
                 color="#fff"
                 weight={1}
-                fillOpacity={0.8}
+                fillOpacity={0.9}
               />
             ))}
           </MapContainer>
+          {visibleStores.length > 0 && (
+            <div className="absolute top-2 right-2 bg-white px-2 py-1.5 rounded shadow text-xs z-[1000]">
+              <div className="font-semibold mb-1">업종 ({visibleStores.length}개)</div>
+              {Object.entries(STORE_COLORS).map(([type, color]) => (
+                <div key={type} className="flex items-center gap-1">
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }}></span>
+                  <span>{type}</span>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
-            {zoomLevel >= 14 ? `업소 ${visibleStores.length.toLocaleString()}개 표시` : '확대하면 업소 표시'}
+            {selectedDong ? `${selectedDong.행정동} 업소 표시` : (zoomLevel >= 14 ? '업소 표시 중' : '동을 선택하세요')}
           </div>
         </div>
 
