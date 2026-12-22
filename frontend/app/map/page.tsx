@@ -567,9 +567,6 @@ export default function MapPage() {
               <div className="mt-1 pt-1 border-t text-[10px] text-gray-500">진할수록 밀집</div>
             </div>
           )}
-          <div className="absolute bottom-2 left-2 bg-white/90 px-2 py-1 rounded shadow text-xs z-[1000]">
-            {selectedDong ? `${selectedDong.행정동} 업소 ${visibleStores.length}개` : '동을 선택하세요'}
-          </div>
         </div>
 
         {/* 행정동 표 */}
