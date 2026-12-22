@@ -70,9 +70,9 @@ interface AnalysisSection {
   hypothesis?: string
 }
 
-function RadarChart({ dong, size = 160 }: { dong: Dong, size?: number }) {
+function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.33
+  const radius = size * 0.30
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -92,7 +92,7 @@ function RadarChart({ dong, size = 160 }: { dong: Dong, size?: number }) {
   
   const getLabelPoint = (index: number) => {
     const angle = startAngle + index * angleStep
-    const r = radius + 20
+    const r = radius + 25
     return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
   }
   
@@ -420,13 +420,13 @@ export default function MapPage() {
     return features.slice(0, 4)
   }
 
-  const parseAnalysis = (text: string): AnalysisSection[] => {
+  const parseAnalysis = (text: string): { oneLiner: string, sections: AnalysisSection[], summary: string } => {
     const sections: AnalysisSection[] = []
     const lines = text.split('\n')
     let currentSection: AnalysisSection | null = null
     let oneLiner = ''
-    let strategy = ''
-    let checkList: string[] = []
+    let summary = ''
+    let inCheckSection = false
     
     lines.forEach(line => {
       const cleaned = line.replace(/\*\*/g, '').trim()
@@ -434,10 +434,16 @@ export default function MapPage() {
       
       if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) return
       if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) return
-      if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) return
-      if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) return
+      if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) { inCheckSection = true; return }
       
-      if (cleaned.match(/^\d+\.\s/)) {
+      if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) {
+        inCheckSection = false
+        return
+      }
+      
+      if (inCheckSection) return
+      
+      if (cleaned.match(/^\d+\.\s/) && !inCheckSection) {
         if (currentSection) sections.push(currentSection)
         currentSection = { title: cleaned }
       } else if (cleaned.startsWith('- 특징:') || cleaned.startsWith('특징:')) {
@@ -450,20 +456,16 @@ export default function MapPage() {
         if (currentSection) currentSection.hypothesis = cleaned.replace(/^-?\s*/, '')
       } else if (cleaned.includes(':') && sections.length === 0 && !currentSection) {
         if (!oneLiner) oneLiner = cleaned
-        else strategy = cleaned
-      } else if (sections.length > 0 && cleaned.match(/^\d+\./)) {
-        checkList.push(cleaned)
-      } else if (!currentSection && sections.length === 0) {
-        if (!oneLiner) oneLiner = cleaned
+        else if (!summary) summary = cleaned
+      } else if (!currentSection && sections.length === 0 && !oneLiner) {
+        oneLiner = cleaned
+      } else if (sections.length > 0 && !currentSection && cleaned.includes(':')) {
+        summary = cleaned
       }
     })
     if (currentSection) sections.push(currentSection)
     
-    if (oneLiner) sections.unshift({ title: '한 줄 정의', feature: oneLiner })
-    if (strategy) sections.push({ title: '종합 전략', feature: strategy })
-    if (checkList.length) sections.push({ title: '확인할 것', feature: checkList.join('\n') })
-    
-    return sections
+    return { oneLiner, sections, summary }
   }
 
   if (!mounted || loading) {
@@ -560,20 +562,23 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              <div className="flex items-start gap-4">
+              <div className="flex items-start gap-3">
                 <div className="shrink-0">
-                  <RadarChart dong={selectedDong} size={130} />
+                  <RadarChart dong={selectedDong} size={150} />
                 </div>
-                <div className="flex-1">
-                  <p className="text-sm font-semibold text-gray-700 mb-2">이 동네 특징</p>
-                  <ul className="space-y-1">
-                    {getDongFeatures(selectedDong).map((f, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-gray-600">
-                        <span className="text-blue-500">•</span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <div className="flex-1 pt-1">
+                  {analysisResult && parseAnalysis(analysisResult).oneLiner ? (
+                    <p className="text-xs text-gray-700 leading-relaxed">{parseAnalysis(analysisResult).oneLiner}</p>
+                  ) : (
+                    <ul className="space-y-1">
+                      {getDongFeatures(selectedDong).map((f, i) => (
+                        <li key={i} className="flex items-start gap-2 text-xs text-gray-600">
+                          <span className="text-blue-500">•</span>
+                          <span>{f}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             </div>
@@ -586,26 +591,20 @@ export default function MapPage() {
                 </div>
               ) : analysisResult ? (
                 <div>
-                  {parseAnalysis(analysisResult).map((section, i) => (
-                    section.title === '한 줄 정의' ? (
-                      <div key={i} className="py-2 border-b border-gray-100">
-                        <p className="text-xs font-semibold text-blue-800 mb-1">한 줄 정의</p>
-                        <p className="text-xs text-gray-700">{section.feature}</p>
-                      </div>
-                    ) : section.title === '종합 전략' || section.title === '확인할 것' ? (
-                      <div key={i} className="py-2 border-b border-gray-100">
-                        <p className="text-xs font-semibold text-blue-800 mb-1">{section.title}</p>
-                        <p className="text-xs text-gray-700 whitespace-pre-line">{section.feature}</p>
-                      </div>
-                    ) : (
-                      <ToggleSection key={i} title={section.title}>
-                        {section.feature && <p className="mb-1 text-xs"><span className="text-gray-500">특징:</span> {section.feature}</p>}
-                        {section.strategy && <p className="mb-1 text-xs bg-blue-50 p-1.5 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
-                        {section.evidence && <p className="mb-1 text-gray-500 text-[10px]">근거: {section.evidence}</p>}
-                        {section.hypothesis && <p className="text-orange-600 text-[10px] italic">{section.hypothesis}</p>}
-                      </ToggleSection>
-                    )
+                  {parseAnalysis(analysisResult).sections.map((section, i) => (
+                    <ToggleSection key={i} title={section.title}>
+                      {section.feature && <p className="mb-1 text-xs"><span className="text-gray-500">특징:</span> {section.feature}</p>}
+                      {section.strategy && <p className="mb-1 text-xs bg-blue-50 p-1.5 rounded"><span className="text-blue-600">그래서:</span> {section.strategy}</p>}
+                      {section.evidence && <p className="mb-1 text-gray-500 text-[10px]">근거: {section.evidence}</p>}
+                      {section.hypothesis && <p className="text-orange-600 text-[10px] italic">{section.hypothesis}</p>}
+                    </ToggleSection>
                   ))}
+                  {parseAnalysis(analysisResult).summary && (
+                    <div className="mt-3 p-3 bg-gray-100 rounded-lg border-l-4 border-gray-400">
+                      <p className="text-xs font-semibold text-gray-600 mb-1">종합의견</p>
+                      <p className="text-xs text-gray-700">{parseAnalysis(analysisResult).summary}</p>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
