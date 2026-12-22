@@ -814,16 +814,22 @@ export default function MapPage() {
                 ))}
               </div>
               <div className="flex items-center gap-2 relative">
-                <span className="text-xs text-gray-500 shrink-0">🏠 아파트/주소:</span>
-                <div className="flex-1 relative">
+                <span className="text-xs text-gray-500 shrink-0">🏠 주소:</span>
+                <div className="flex-1 flex gap-1 relative">
                   <input
                     type="text"
-                    placeholder="주소 입력 후 엔터 (예: 강남대로 584)"
+                    placeholder="주소 입력 (예: 강남대로 584)"
                     value={apartmentSearch}
                     onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
                     onKeyPress={handleApartmentKeyPress}
-                    className="w-full px-2 py-1 text-xs border rounded"
+                    className="flex-1 px-2 py-1 text-xs border rounded"
                   />
+                  <button
+                    onClick={() => handleApartmentSearch(apartmentSearch, true)}
+                    className="px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
+                  >
+                    검색
+                  </button>
                   {apartmentResults.length > 0 && apartmentSearch && (
                     <div className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-[1000] max-h-64 overflow-auto">
                       {apartmentResults.map((apt, i) => (
