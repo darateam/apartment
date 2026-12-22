@@ -971,11 +971,11 @@ export default function MapPage() {
                   <RadarChart dong={selectedDong} size={110} />
                 </div>
                 <ul className="text-[10px] text-gray-700 space-y-0.5 list-disc list-inside flex-1">
-                  <li>가족지수 : 아이 키우는 집이 많은 동네 (학원·소아과·태권도·유아용품 가게 등)</li>
-                  <li>생활지수 : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실·반찬·정육·청과)</li>
-                  <li>1인지수 : 혼자 사는 학생·청년이 많은 동네 (고시원·빨래방·편의점·스터디카페)</li>
-                  <li>오피스지수 : 직장인이 낮에 머무는 업무지구 (컨설팅·광고·디자인·법무·세무 사무실 등)</li>
-                  <li>건강지수 : 운동·건강에 돈 쓰는 동네 (필라테스·헬스장·약국·건강식품·체형관리)</li>
+                  <li>가족 지수 : 아이 키우는 집이 많은 동네 (학원·소아과·태권도·유아용품 가게 등)</li>
+                  <li>생활 지수 : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실·반찬·정육·청과)</li>
+                  <li>1인 지수 : 혼자 사는 학생·청년이 많은 동네 (고시원·빨래방·편의점·스터디카페)</li>
+                  <li>오피스 지수 : 직장인이 낮에 머무는 업무지구 (컨설팅·광고·디자인·법무·세무 사무실 등)</li>
+                  <li>건강 지수 : 운동·건강에 돈 쓰는 동네 (필라테스·헬스장·약국·건강식품·체형관리)</li>
                 </ul>
               </div>
               {/* 지수 현황 */}
@@ -983,11 +983,11 @@ export default function MapPage() {
                 <p className="text-[10px] font-semibold text-gray-600 mb-1">📊 지수 현황 (서울 평균=1)</p>
                 <div className="grid grid-cols-5 gap-1 text-center text-xs">
                   {[
-                    { label: '가족', value: selectedDong.가족지수 },
-                    { label: '생활', value: selectedDong.생활지수 },
-                    { label: '1인', value: selectedDong['1인지수'] },
-                    { label: '오피스', value: selectedDong.오피스지수 },
-                    { label: '건강', value: selectedDong.건강지수 }
+                    { label: '가족 지수', value: selectedDong.가족지수 },
+                    { label: '생활 지수', value: selectedDong.생활지수 },
+                    { label: '1인 지수', value: selectedDong['1인지수'] },
+                    { label: '오피스 지수', value: selectedDong.오피스지수 },
+                    { label: '건강 지수', value: selectedDong.건강지수 }
                   ].map(item => (
                     <div key={item.label}>
                       <div className="text-gray-500 text-[10px]">{item.label}</div>
