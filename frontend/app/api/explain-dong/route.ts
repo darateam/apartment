@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Anthropic from '@anthropic-ai/sdk'
 
 const SYSTEM_PROMPT = `당신은 HY(에치와이, 한국야쿠르트)의 지역 영업 전략 분석가다. HY는 발효유·건강음료를 정기구독으로 판매하며, 두 채널이 있다.
 - **FM(프레시 매니저)**: 가정·사무실을 직접 방문해 배달·판매하는 현장 판매원
@@ -42,8 +41,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { dong, mainCluster, subCluster } = body
 
-    const client = new Anthropic({ apiKey })
-
     const userPrompt = `다음 행정동을 설명해줘. 지수 1 = 시도 평균, 2 = 시도 평균의 2배.
 
 [동 정보]
@@ -68,14 +65,28 @@ ${subCluster ? `- 이름: ${subCluster.name}
 - 동 수: ${subCluster.dong_count}개
 - 지수 중앙값: 가족 ${subCluster.median_index.가족지수}, 생활 ${subCluster.median_index.생활지수}, 1인 ${subCluster.median_index['1인지수']}, 오피스 ${subCluster.median_index.오피스지수}, 건강 ${subCluster.median_index.건강지수}` : '없음'}`
 
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 1500,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: userPrompt }]
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1500,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: userPrompt }]
+      })
     })
 
-    const explanation = message.content[0].type === 'text' ? message.content[0].text : ''
+    if (!response.ok) {
+      const errorData = await response.json()
+      throw new Error(errorData.error?.message || 'Claude API 오류')
+    }
+
+    const data = await response.json()
+    const explanation = data.content?.[0]?.text || ''
 
     return NextResponse.json({ explanation })
   } catch (error) {

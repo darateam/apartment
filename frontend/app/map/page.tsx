@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import dynamic from 'next/dynamic'
 import { Dong, Cluster, CLUSTER_COLORS } from '@/types'
 
@@ -12,75 +12,30 @@ const TileLayer = dynamic(
   () => import('react-leaflet').then((mod) => mod.TileLayer),
   { ssr: false }
 )
-const CircleMarker = dynamic(
-  () => import('react-leaflet').then((mod) => mod.CircleMarker),
-  { ssr: false }
-)
-const Popup = dynamic(
-  () => import('react-leaflet').then((mod) => mod.Popup),
+const GeoJSON = dynamic(
+  () => import('react-leaflet').then((mod) => mod.GeoJSON),
   { ssr: false }
 )
 
 import 'leaflet/dist/leaflet.css'
 
-const SEOUL_DONG_COORDS: Record<string, [number, number]> = {
-  "11680670": [37.4873, 127.0465], "11680675": [37.4789, 127.0545], "11680690": [37.4634, 127.0712],
-  "11680521": [37.5173, 127.0286], "11680525": [37.5089, 127.0356], "11680530": [37.4989, 127.0426],
-  "11680540": [37.5273, 127.0486], "11680550": [37.5173, 127.0586], "11680560": [37.5073, 127.0686],
-  "11680571": [37.4973, 127.0786], "11680575": [37.4873, 127.0586], "11680580": [37.4773, 127.0486],
-  "11680600": [37.4673, 127.0586], "11680610": [37.5173, 127.0186], "11680620": [37.5073, 127.0086],
-  "11680630": [37.5173, 127.0386], "11680640": [37.5273, 127.0286], "11680650": [37.5373, 127.0386],
-  "11680655": [37.5473, 127.0286], "11680660": [37.5573, 127.0186], "11680665": [37.5273, 127.0586],
-  "11740510": [37.5389, 126.9686], "11740520": [37.5289, 126.9586], "11740530": [37.5189, 126.9486],
-  "11740540": [37.5489, 126.9786], "11740550": [37.5589, 126.9686], "11740560": [37.5389, 126.9486],
-  "11740570": [37.5289, 126.9386], "11740580": [37.5189, 126.9286], "11740590": [37.5589, 126.9886],
-  "11110515": [37.5729, 126.9794], "11110530": [37.5629, 126.9894], "11110540": [37.5529, 126.9994],
-  "11110550": [37.5829, 126.9694], "11110560": [37.5929, 126.9594], "11110570": [37.5829, 126.9894],
-  "11110580": [37.5729, 126.9594], "11110600": [37.5629, 126.9694], "11110610": [37.5529, 126.9794],
-  "11140510": [37.5637, 127.0016], "11140520": [37.5537, 127.0116], "11140530": [37.5437, 127.0216],
-  "11140540": [37.5737, 127.0116], "11140550": [37.5837, 127.0016], "11140560": [37.5637, 127.0216],
-  "11170510": [37.5476, 127.0474], "11170520": [37.5376, 127.0574], "11170530": [37.5276, 127.0674],
-  "11170540": [37.5576, 127.0574], "11170550": [37.5676, 127.0474], "11170560": [37.5476, 127.0674],
-  "11200510": [37.5365, 127.0854], "11200520": [37.5265, 127.0954], "11200530": [37.5165, 127.1054],
-  "11200540": [37.5465, 127.0954], "11200550": [37.5565, 127.0854], "11200560": [37.5365, 127.1054],
-  "11215710": [37.5544, 127.1454], "11215720": [37.5444, 127.1554], "11215730": [37.5344, 127.1654],
-  "11215740": [37.5644, 127.1554], "11215750": [37.5744, 127.1454], "11215760": [37.5544, 127.1654],
-  "11230510": [37.4954, 127.1266], "11230520": [37.4854, 127.1366], "11230530": [37.4754, 127.1466],
-  "11230540": [37.5054, 127.1366], "11230550": [37.5154, 127.1266], "11230560": [37.4954, 127.1466],
-  "11260510": [37.5143, 127.1066], "11260520": [37.5043, 127.1166], "11260530": [37.4943, 127.1266],
-  "11260540": [37.5243, 127.1166], "11260550": [37.5343, 127.1066], "11260560": [37.5143, 127.1266],
-  "11290510": [37.4832, 126.9522], "11290520": [37.4732, 126.9622], "11290530": [37.4632, 126.9722],
-  "11290540": [37.4932, 126.9622], "11290550": [37.5032, 126.9522], "11290560": [37.4832, 126.9722],
-  "11305510": [37.5121, 126.9178], "11305520": [37.5021, 126.9278], "11305530": [37.4921, 126.9378],
-  "11305540": [37.5221, 126.9278], "11305550": [37.5321, 126.9178], "11305560": [37.5121, 126.9378],
-  "11320510": [37.5610, 126.8834], "11320520": [37.5510, 126.8934], "11320530": [37.5410, 126.9034],
-  "11320540": [37.5710, 126.8934], "11320550": [37.5810, 126.8834], "11320560": [37.5610, 126.9034],
-  "11350510": [37.5799, 126.9290], "11350520": [37.5699, 126.9390], "11350530": [37.5599, 126.9490],
-  "11350540": [37.5899, 126.9390], "11350550": [37.5999, 126.9290], "11350560": [37.5799, 126.9490],
-  "11380510": [37.5988, 126.9746], "11380520": [37.5888, 126.9846], "11380530": [37.5788, 126.9946],
-  "11380540": [37.6088, 126.9846], "11380550": [37.6188, 126.9746], "11380560": [37.5988, 126.9946],
-  "11410510": [37.6377, 127.0202], "11410520": [37.6277, 127.0302], "11410530": [37.6177, 127.0402],
-  "11410540": [37.6477, 127.0302], "11410550": [37.6577, 127.0202], "11410560": [37.6377, 127.0402],
-  "11440510": [37.6166, 127.0558], "11440520": [37.6066, 127.0658], "11440530": [37.5966, 127.0758],
-  "11440540": [37.6266, 127.0658], "11440550": [37.6366, 127.0558], "11440560": [37.6166, 127.0758],
-  "11470510": [37.5755, 127.0914], "11470520": [37.5655, 127.1014], "11470530": [37.5555, 127.1114],
-  "11470540": [37.5855, 127.1014], "11470550": [37.5955, 127.0914], "11470560": [37.5755, 127.1114],
-  "11500710": [37.6544, 127.0570], "11500720": [37.6444, 127.0670], "11500730": [37.6344, 127.0770],
-  "11500740": [37.6644, 127.0670], "11500750": [37.6744, 127.0570], "11500760": [37.6544, 127.0770],
-  "11530510": [37.6333, 126.9126], "11530520": [37.6233, 126.9226], "11530530": [37.6133, 126.9326],
-  "11530540": [37.6433, 126.9226], "11530550": [37.6533, 126.9126], "11530560": [37.6333, 126.9326],
-  "11545710": [37.6422, 126.9382], "11545720": [37.6322, 126.9482], "11545730": [37.6222, 126.9582],
-  "11545740": [37.6522, 126.9482], "11545750": [37.6622, 126.9382], "11545760": [37.6422, 126.9582],
-  "11560510": [37.6111, 126.9938], "11560520": [37.6011, 127.0038], "11560530": [37.5911, 127.0138],
-  "11560540": [37.6211, 127.0038], "11560550": [37.6311, 126.9938], "11560560": [37.6111, 127.0138],
-  "11590510": [37.6600, 127.0126], "11590520": [37.6500, 127.0226], "11590530": [37.6400, 127.0326],
-  "11590540": [37.6700, 127.0226], "11590550": [37.6800, 127.0126], "11590560": [37.6600, 127.0326],
-  "11620510": [37.6389, 127.0682], "11620520": [37.6289, 127.0782], "11620530": [37.6189, 127.0882],
-  "11620540": [37.6489, 127.0782], "11620550": [37.6589, 127.0682], "11620560": [37.6389, 127.0882],
-  "11650510": [37.6078, 127.0938], "11650520": [37.5978, 127.1038], "11650530": [37.5878, 127.1138],
-  "11650540": [37.6178, 127.1038], "11650550": [37.6278, 127.0938], "11650560": [37.6078, 127.1138],
-  "11710510": [37.4743, 127.0378], "11710520": [37.4643, 127.0478], "11710530": [37.4543, 127.0578],
-  "11710540": [37.4843, 127.0478], "11710550": [37.4943, 127.0378], "11710560": [37.4743, 127.0578],
+interface GeoJSONFeature {
+  type: string
+  properties: {
+    adm_nm: string
+    adm_cd: string
+    sggnm: string
+    temp: string
+  }
+  geometry: {
+    type: string
+    coordinates: number[][][]
+  }
+}
+
+interface GeoJSONData {
+  type: string
+  features: GeoJSONFeature[]
 }
 
 interface ExplainModalProps {
@@ -96,18 +51,19 @@ function ExplainModal({ dong, clusters, onClose }: ExplainModalProps) {
 
   useEffect(() => {
     if (!dong) return
+    const currentDong = dong
 
     async function fetchExplanation() {
       setLoading(true)
       setError(null)
       try {
-        const mainCluster = clusters.find(c => c.name === dong.대표특징)
-        const subCluster = clusters.find(c => c.name === dong.보조특징)
+        const mainCluster = clusters.find(c => c.name === currentDong.대표특징)
+        const subCluster = clusters.find(c => c.name === currentDong.보조특징)
 
         const res = await fetch('/api/explain-dong', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ dong, mainCluster, subCluster })
+          body: JSON.stringify({ dong: currentDong, mainCluster, subCluster })
         })
 
         if (!res.ok) {
@@ -205,22 +161,26 @@ function ExplainModal({ dong, clusters, onClose }: ExplainModalProps) {
 export default function MapPage() {
   const [dongs, setDongs] = useState<Dong[]>([])
   const [clusters, setClusters] = useState<Cluster[]>([])
+  const [geoData, setGeoData] = useState<GeoJSONData | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedCluster, setSelectedCluster] = useState<string>('')
   const [mounted, setMounted] = useState(false)
   const [selectedDong, setSelectedDong] = useState<Dong | null>(null)
+  const [mapKey, setMapKey] = useState(0)
 
   useEffect(() => {
     setMounted(true)
     async function loadData() {
       try {
         await fetch('/api/sample')
-        const [dongsRes, clustersRes] = await Promise.all([
+        const [dongsRes, clustersRes, geoRes] = await Promise.all([
           fetch('/api/results/sample/dongs'),
-          fetch('/api/results/sample/clusters')
+          fetch('/api/results/sample/clusters'),
+          fetch('/seoul-dong-only.geojson')
         ])
         setDongs(await dongsRes.json())
         setClusters(await clustersRes.json())
+        setGeoData(await geoRes.json())
       } catch (err) {
         console.error('데이터 로드 실패:', err)
       } finally {
@@ -229,6 +189,35 @@ export default function MapPage() {
     }
     loadData()
   }, [])
+
+  const dongMap = useMemo(() => {
+    const map = new Map<string, Dong>()
+    dongs.forEach(dong => {
+      const key = `${dong.시군구} ${dong.행정동}`
+      map.set(key, dong)
+    })
+    return map
+  }, [dongs])
+
+  const filteredGeoData = useMemo(() => {
+    if (!geoData) return null
+    
+    const filtered = {
+      ...geoData,
+      features: geoData.features.filter(feature => {
+        const dongName = feature.properties.temp
+        const dong = dongMap.get(dongName)
+        if (!dong || dong.대표특징 === '소규모(제외)') return false
+        if (selectedCluster && dong.대표특징 !== selectedCluster) return false
+        return true
+      })
+    }
+    return filtered
+  }, [geoData, dongMap, selectedCluster])
+
+  useEffect(() => {
+    setMapKey(prev => prev + 1)
+  }, [selectedCluster, filteredGeoData])
 
   if (!mounted || loading) {
     return (
@@ -240,22 +229,56 @@ export default function MapPage() {
 
   const clusterNames = [...new Set(dongs.map(d => d.대표특징))].filter(c => c !== '소규모(제외)')
 
-  const filteredDongs = selectedCluster 
-    ? dongs.filter(d => d.대표특징 === selectedCluster)
-    : dongs.filter(d => d.대표특징 !== '소규모(제외)')
-
-  const getCoords = (dong: Dong): [number, number] | null => {
-    const coords = SEOUL_DONG_COORDS[dong.행정동코드]
-    if (coords) return coords
+  const getStyle = (feature: GeoJSONFeature) => {
+    const dongName = feature.properties.temp
+    const dong = dongMap.get(dongName)
+    const color = dong ? CLUSTER_COLORS[dong.대표특징] || '#607D8B' : '#CCCCCC'
     
-    const prefix = dong.행정동코드.substring(0, 5)
-    for (const [code, coord] of Object.entries(SEOUL_DONG_COORDS)) {
-      if (code.startsWith(prefix)) {
-        const offset = (parseInt(dong.행정동코드.slice(-3)) % 10) * 0.003
-        return [coord[0] + offset, coord[1] + offset]
-      }
+    return {
+      fillColor: color,
+      weight: 1,
+      opacity: 1,
+      color: '#fff',
+      fillOpacity: 0.7
     }
-    return null
+  }
+
+  const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
+    const dongName = feature.properties.temp
+    const dong = dongMap.get(dongName)
+    
+    if (dong) {
+      layer.bindPopup(`
+        <div class="text-sm">
+          <p class="font-bold">${dong.시군구} ${dong.행정동}</p>
+          <p>
+            <span style="background-color: ${CLUSTER_COLORS[dong.대표특징]}; padding: 2px 8px; border-radius: 4px; color: white; font-size: 12px;">
+              ${dong.대표특징}
+            </span>
+            ${dong['대표특징 강도 해석']}
+          </p>
+          <p style="color: #666;">업소 ${dong.업소수?.toLocaleString()}개</p>
+        </div>
+      `)
+      
+      layer.on({
+        click: () => setSelectedDong(dong),
+        mouseover: (e: L.LeafletMouseEvent) => {
+          const target = e.target as L.Path
+          target.setStyle({
+            weight: 3,
+            fillOpacity: 0.9
+          })
+        },
+        mouseout: (e: L.LeafletMouseEvent) => {
+          const target = e.target as L.Path
+          target.setStyle({
+            weight: 1,
+            fillOpacity: 0.7
+          })
+        }
+      })
+    }
   }
 
   return (
@@ -305,48 +328,14 @@ export default function MapPage() {
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
-          {filteredDongs.map(dong => {
-            const coords = getCoords(dong)
-            if (!coords) return null
-            
-            return (
-              <CircleMarker
-                key={dong.행정동코드}
-                center={coords}
-                radius={8}
-                fillColor={CLUSTER_COLORS[dong.대표특징] || '#607D8B'}
-                color="#fff"
-                weight={2}
-                opacity={1}
-                fillOpacity={0.8}
-                eventHandlers={{
-                  click: () => setSelectedDong(dong)
-                }}
-              >
-                <Popup>
-                  <div className="text-sm">
-                    <p className="font-bold">{dong.시군구} {dong.행정동}</p>
-                    <p>
-                      <span 
-                        className="px-2 py-0.5 rounded text-white text-xs"
-                        style={{ backgroundColor: CLUSTER_COLORS[dong.대표특징] }}
-                      >
-                        {dong.대표특징}
-                      </span>
-                      {' '}{dong['대표특징 강도 해석']}
-                    </p>
-                    <p className="text-gray-600">업소 {dong.업소수?.toLocaleString()}개</p>
-                    <button 
-                      onClick={() => setSelectedDong(dong)}
-                      className="text-blue-600 hover:underline mt-1"
-                    >
-                      AI 분석 보기 →
-                    </button>
-                  </div>
-                </Popup>
-              </CircleMarker>
-            )
-          })}
+          {filteredGeoData && (
+            <GeoJSON
+              key={mapKey}
+              data={filteredGeoData as GeoJSON.GeoJsonObject}
+              style={getStyle as L.StyleFunction}
+              onEachFeature={onEachFeature as L.GeoJSONOptions['onEachFeature']}
+            />
+          )}
         </MapContainer>
       </div>
 
@@ -356,7 +345,7 @@ export default function MapPage() {
           {clusterNames.map(cluster => (
             <div key={cluster} className="flex items-center gap-2">
               <div 
-                className="w-4 h-4 rounded-full"
+                className="w-4 h-4 rounded"
                 style={{ backgroundColor: CLUSTER_COLORS[cluster] }}
               />
               <span className="text-sm">{cluster}</span>
