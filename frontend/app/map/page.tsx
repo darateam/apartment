@@ -966,6 +966,7 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
+              {/* 1. 레이더차트 | 카테고리설명 */}
               <div className="flex items-start gap-2">
                 <div className="w-[30%] flex-shrink-0 flex justify-center">
                   <RadarChart dong={selectedDong} size={120} />
@@ -976,14 +977,23 @@ export default function MapPage() {
                   <p><span className="font-semibold text-cyan-600">1인지수</span> 학생·청년 동네</p>
                   <p><span className="font-semibold text-indigo-600">오피스지수</span> 직장인 업무지구</p>
                   <p><span className="font-semibold text-red-600">건강지수</span> 운동에 돈 쓰는 동네</p>
-                  <p className="text-gray-400 text-[9px] pt-0.5">1=서울평균, 2=2배 집중</p>
                 </div>
               </div>
+              {/* 2. 한줄평 */}
               {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                 <p className="mt-2 text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
               ) : analysisLoading ? (
                 <p className="mt-2 text-sm text-gray-400">AI 요약 중...</p>
               ) : null}
+              {/* 3. 지수 */}
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+                <span><span className="text-orange-600">가족</span> <span className="font-semibold text-blue-600">{selectedDong.가족지수?.toFixed(2)}</span></span>
+                <span><span className="text-green-600">생활</span> <span className="font-semibold text-blue-600">{selectedDong.생활지수?.toFixed(2)}</span></span>
+                <span><span className="text-cyan-600">1인</span> <span className="font-semibold text-blue-600">{selectedDong['1인지수']?.toFixed(2)}</span></span>
+                <span><span className="text-indigo-600">오피스</span> <span className="font-semibold text-blue-600">{selectedDong.오피스지수?.toFixed(2)}</span></span>
+                <span><span className="text-red-600">건강</span> <span className="font-semibold text-blue-600">{selectedDong.건강지수?.toFixed(2)}</span></span>
+                <span className="text-gray-400">(1=서울평균)</span>
+              </div>
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-2">
