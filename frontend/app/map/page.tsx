@@ -954,18 +954,14 @@ export default function MapPage() {
             </div>
 
             <div className="p-4 border-b bg-gray-50">
-              <div className="flex items-start gap-4">
-                <div className="shrink-0">
-                  <RadarChart dong={selectedDong} size={160} />
-                </div>
-                <div className="flex-1 pt-2">
-                  {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
-                    <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
-                  ) : analysisLoading ? (
-                    <p className="text-sm text-gray-400">분석 중...</p>
-                  ) : null}
-                </div>
+              <div className="flex items-center justify-center mb-3">
+                <RadarChart dong={selectedDong} size={160} />
               </div>
+              {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
+                <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
+              ) : analysisLoading ? (
+                <p className="text-sm text-gray-400">분석 중...</p>
+              ) : null}
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-2">
