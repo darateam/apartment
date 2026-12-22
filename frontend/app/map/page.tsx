@@ -84,7 +84,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.38
+  const radius = size * 0.30
   
   const labels = ['가족', '생활', '1인', '오피스', '건강']
   const values = [
@@ -964,23 +964,30 @@ export default function MapPage() {
               </div>
             </div>
 
-            <div className="p-4 border-b bg-gray-50">
-              {/* 차트 3 : 지수 7 */}
-              <div className="flex items-start gap-3">
-                <div className="w-[35%] flex-shrink-0 flex justify-center">
-                  <RadarChart dong={selectedDong} size={130} />
+            <div className="p-3 border-b bg-gray-50">
+              {/* 차트 | 지수표 | 설명 */}
+              <div className="flex items-start gap-2">
+                <div className="flex-shrink-0">
+                  <RadarChart dong={selectedDong} size={110} />
                 </div>
-                <div className="w-[65%]">
-                  <table className="w-full text-[10px] text-gray-800">
+                <div className="text-[10px] text-gray-800">
+                  <table>
                     <tbody>
-                      <tr><td className="py-0.5 font-medium">가족 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.가족지수?.toFixed(2)}</td><td className="py-0.5 pl-2">아이 키우는 동네</td></tr>
-                      <tr><td className="py-0.5 font-medium">생활 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.생활지수?.toFixed(2)}</td><td className="py-0.5 pl-2">장 보는 주거지</td></tr>
-                      <tr><td className="py-0.5 font-medium">1인 지수</td><td className="py-0.5 w-10 text-right">{selectedDong['1인지수']?.toFixed(2)}</td><td className="py-0.5 pl-2">학생·청년 동네</td></tr>
-                      <tr><td className="py-0.5 font-medium">오피스 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.오피스지수?.toFixed(2)}</td><td className="py-0.5 pl-2">직장인 업무지구</td></tr>
-                      <tr><td className="py-0.5 font-medium">건강 지수</td><td className="py-0.5 w-10 text-right">{selectedDong.건강지수?.toFixed(2)}</td><td className="py-0.5 pl-2">운동에 돈 쓰는 동네</td></tr>
+                      <tr><td className="py-0.5 pr-1">가족 지수</td><td className="py-0.5 text-right">{selectedDong.가족지수?.toFixed(2)}</td></tr>
+                      <tr><td className="py-0.5 pr-1">생활 지수</td><td className="py-0.5 text-right">{selectedDong.생활지수?.toFixed(2)}</td></tr>
+                      <tr><td className="py-0.5 pr-1">1인 지수</td><td className="py-0.5 text-right">{selectedDong['1인지수']?.toFixed(2)}</td></tr>
+                      <tr><td className="py-0.5 pr-1">오피스 지수</td><td className="py-0.5 text-right">{selectedDong.오피스지수?.toFixed(2)}</td></tr>
+                      <tr><td className="py-0.5 pr-1">건강 지수</td><td className="py-0.5 text-right">{selectedDong.건강지수?.toFixed(2)}</td></tr>
                     </tbody>
                   </table>
-                  <p className="text-[9px] text-gray-400 mt-1">1=서울평균</p>
+                  <p className="text-[9px] text-gray-400">1=서울평균</p>
+                </div>
+                <div className="text-[10px] text-gray-600 space-y-0.5">
+                  <p><span className="font-medium">가족 지수</span>: 아이 키우는 동네</p>
+                  <p><span className="font-medium">생활 지수</span>: 장 보는 주거지</p>
+                  <p><span className="font-medium">1인 지수</span>: 학생·청년 동네</p>
+                  <p><span className="font-medium">오피스 지수</span>: 직장인 업무지구</p>
+                  <p><span className="font-medium">건강 지수</span>: 운동에 돈 쓰는 동네</p>
                 </div>
               </div>
               {/* 한줄평 */}
