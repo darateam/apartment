@@ -24,7 +24,7 @@ export default function RootLayout({
               </div>
               <div className="flex items-center space-x-4">
                 <a href="/" className="text-gray-600 hover:text-gray-900 px-3 py-2">군집 개요</a>
-                <a href="/map" className="text-gray-600 hover:text-gray-900 px-3 py-2">지도 · 표</a>
+                <a href="/map" className="text-gray-600 hover:text-gray-900 px-3 py-2">상권분석</a>
                 <a href="/comparison" className="text-gray-600 hover:text-gray-900 px-3 py-2">군집 수 비교</a>
               </div>
             </div>
