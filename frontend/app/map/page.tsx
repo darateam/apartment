@@ -165,10 +165,22 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
   let oneLiner = ''
   const summary = ''
   
+  // 먼저 한 줄 평 찾기: 번호/불릿 없는 첫 번째 긴 문장
   for (const line of lines) {
     const cleaned = line.replace(/\*\*/g, '').trim()
     if (!cleaned) continue
-    if (cleaned === '한 줄 정의' || cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) continue
+    if (cleaned === '한 줄 정의' || cleaned === '특징과 전략적 의미') continue
+    if (cleaned.match(/^\d+\.\s/) || cleaned.match(/^[•\-]\s/)) break
+    if (cleaned.length > 15) {
+      oneLiner = cleaned
+      break
+    }
+  }
+  
+  // 섹션 파싱
+  for (const line of lines) {
+    const cleaned = line.replace(/\*\*/g, '').trim()
+    if (!cleaned) continue
     if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) break
     
     const numMatch = cleaned.match(/^(\d+)\.\s*(.+)/)
@@ -181,13 +193,16 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
       if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*전략\s*Tip\s*[:：]\s*/i, '')
     } else if (cleaned.match(/^[•\-]\s*근거\s*[:：]/)) {
       if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*근거\s*[:：]\s*/, '')
-    } else if (!oneLiner && !currentSection && cleaned.length > 15 && !cleaned.match(/^\d+\./) && !cleaned.match(/^[•\-]/)) {
-      oneLiner = cleaned
-    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-]/)) {
+    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-]/) && cleaned !== oneLiner) {
       currentSection.feature = cleaned
     }
   }
   if (currentSection) sections.push(currentSection)
+  
+  // 한 줄 평 없으면 첫 번째 섹션 feature 사용
+  if (!oneLiner && sections.length > 0 && sections[0].feature) {
+    oneLiner = sections[0].feature.substring(0, 100)
+  }
   
   // 파싱 실패 시: 번호 패턴으로 직접 분할 시도
   if (!oneLiner && sections.length === 0 && text.trim()) {
