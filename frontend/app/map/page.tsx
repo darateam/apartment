@@ -24,14 +24,14 @@ const Circle = dynamic(
 import 'leaflet/dist/leaflet.css'
 
 const STORE_COLORS: Record<string, string> = {
-  '음식': '#ef4444',
-  '소매': '#3b82f6', 
-  '서비스': '#10b981',
-  '의료': '#8b5cf6',
-  '교육': '#f59e0b',
-  '숙박': '#ec4899',
-  '주점': '#f97316',
-  '부동산': '#6366f1'
+  '음식': '#dc2626',
+  '소매': '#2563eb', 
+  '서비스': '#059669',
+  '의료': '#7c3aed',
+  '교육': '#d97706',
+  '숙박': '#db2777',
+  '주점': '#ea580c',
+  '부동산': '#4f46e5'
 }
 
 interface Store {
@@ -403,13 +403,22 @@ export default function MapPage() {
         return '서비스'
       }
       
+      const isInHangang = (lat: number, lng: number) => {
+        if (lat >= 37.508 && lat <= 37.545 && lng >= 126.87 && lng <= 127.11) {
+          if (lat >= 37.515 && lat <= 37.535) return true
+          if (lat >= 37.508 && lat <= 37.52 && lng >= 126.87 && lng <= 126.97) return true
+          if (lat >= 37.52 && lat <= 37.545 && lng >= 127.0 && lng <= 127.11) return true
+        }
+        return false
+      }
+      
       let generated = 0
       let attempts = 0
       while (generated < storeCount && attempts < storeCount * 3) {
         const lat = bounds.minLat + Math.random() * (bounds.maxLat - bounds.minLat)
         const lng = bounds.minLng + Math.random() * (bounds.maxLng - bounds.minLng)
         attempts++
-        if (isPointInPolygon(lat, lng, polygon)) {
+        if (isPointInPolygon(lat, lng, polygon) && !isInHangang(lat, lng)) {
           generatedStores.push({
             id: `${dong.행정동코드}-${generated}`,
             lat, lng,
@@ -716,7 +725,7 @@ export default function MapPage() {
                   key={store.id} 
                   center={[store.lat, store.lng]} 
                   radius={8} 
-                  pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.8, stroke: false }} 
+                  pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.9, stroke: true, color: '#1f2937', weight: 1, opacity: 0.5 }} 
                 />
               ))}
           </MapContainer>

@@ -2,11 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import ClusterCard from '@/components/ClusterCard'
-import { Cluster, AnalysisSummary } from '@/types'
+import { Cluster, AnalysisSummary, KComparison } from '@/types'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 export default function Home() {
   const [clusters, setClusters] = useState<Cluster[]>([])
   const [summary, setSummary] = useState<AnalysisSummary | null>(null)
+  const [kComparison, setKComparison] = useState<KComparison[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -18,10 +20,13 @@ export default function Home() {
         const sampleData = await sampleRes.json()
         setSummary(sampleData.summary)
 
-        const clustersRes = await fetch(`/api/results/${sampleData.analysis_id}/clusters`)
+        const [clustersRes, kcmpRes] = await Promise.all([
+          fetch(`/api/results/${sampleData.analysis_id}/clusters`),
+          fetch('/api/results/sample/k_comparison')
+        ])
         if (!clustersRes.ok) throw new Error('군집 데이터 로드 실패')
-        const clustersData = await clustersRes.json()
-        setClusters(clustersData)
+        setClusters(await clustersRes.json())
+        if (kcmpRes.ok) setKComparison(await kcmpRes.json())
       } catch (err) {
         setError(err instanceof Error ? err.message : '데이터 로드 중 오류 발생')
       } finally {
@@ -88,6 +93,85 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {kComparison.length > 0 && (
+        <>
+          <div>
+            <h2 className="text-2xl font-bold text-gray-900">군집 수 비교</h2>
+            <p className="mt-2 text-gray-600">
+              k=3~7 각각의 성능 지표를 비교합니다. <strong>k=5</strong>를 선택한 이유: 
+              DB지수가 거의 최저, 실루엣·안정성이 k=3 다음으로 높음, 오피스·1인 군집이 분리되어 전략에 활용 가능
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold mb-4">실루엣 & DB지수</h3>
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={kComparison}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="k" />
+                    <YAxis yAxisId="left" domain={[0, 0.3]} />
+                    <YAxis yAxisId="right" orientation="right" domain={[1, 2]} />
+                    <Tooltip />
+                    <Legend />
+                    <Line yAxisId="left" type="monotone" dataKey="silhouette" stroke="#2196F3" name="실루엣" strokeWidth={2} />
+                    <Line yAxisId="right" type="monotone" dataKey="davies_bouldin" stroke="#FF9800" name="DB지수" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-semibold mb-4">안정성 & 혼재 동</h3>
+              <div className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={kComparison}>
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="k" />
+                    <YAxis yAxisId="left" domain={[0, 1]} />
+                    <YAxis yAxisId="right" orientation="right" domain={[0, 60]} />
+                    <Tooltip />
+                    <Legend />
+                    <Line yAxisId="left" type="monotone" dataKey="stability_ari" stroke="#4CAF50" name="안정성(ARI)" strokeWidth={2} />
+                    <Line yAxisId="right" type="monotone" dataKey="mixed_dongs" stroke="#E91E63" name="혼재 동" strokeWidth={2} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-lg shadow overflow-hidden">
+            <table className="min-w-full divide-y divide-gray-200 text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-4 py-2 text-left font-medium text-gray-500">k</th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-500">실루엣</th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-500">DB지수</th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-500">안정성</th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-500">최소군집</th>
+                  <th className="px-4 py-2 text-right font-medium text-gray-500">혼재동</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {kComparison.map((row) => (
+                  <tr key={row.k} className={row.k === 5 ? 'bg-blue-50' : ''}>
+                    <td className="px-4 py-2 font-medium">
+                      k={row.k} {row.k === 5 && <span className="text-blue-600 text-xs">(선택)</span>}
+                    </td>
+                    <td className="px-4 py-2 text-right">{row.silhouette}</td>
+                    <td className="px-4 py-2 text-right">{row.davies_bouldin}</td>
+                    <td className="px-4 py-2 text-right">{row.stability_ari}</td>
+                    <td className="px-4 py-2 text-right">{row.min_cluster_size}</td>
+                    <td className="px-4 py-2 text-right">{row.mixed_dongs}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
     </div>
   )
 }
