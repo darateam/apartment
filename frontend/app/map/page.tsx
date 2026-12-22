@@ -277,6 +277,43 @@ export default function MapPage() {
     }
   }, [geoData, dongs, selectedDong])
 
+  const heatmapData = useMemo(() => {
+    if (!visibleStores.length) return []
+    
+    const gridSize = 0.0008
+    const cells: Map<string, { lat: number, lng: number, counts: Record<string, number> }> = new Map()
+    
+    visibleStores.forEach(store => {
+      const gridLat = Math.floor(store.lat / gridSize) * gridSize + gridSize / 2
+      const gridLng = Math.floor(store.lng / gridSize) * gridSize + gridSize / 2
+      const key = `${gridLat.toFixed(5)},${gridLng.toFixed(5)}`
+      
+      if (!cells.has(key)) {
+        cells.set(key, { lat: gridLat, lng: gridLng, counts: {} })
+      }
+      const cell = cells.get(key)!
+      cell.counts[store.type] = (cell.counts[store.type] || 0) + 1
+    })
+    
+    const result: Array<{ lat: number, lng: number, type: string, count: number, intensity: number }> = []
+    const maxCounts: Record<string, number> = {}
+    
+    cells.forEach(cell => {
+      Object.entries(cell.counts).forEach(([type, count]) => {
+        maxCounts[type] = Math.max(maxCounts[type] || 0, count)
+      })
+    })
+    
+    cells.forEach(cell => {
+      Object.entries(cell.counts).forEach(([type, count]) => {
+        const intensity = count / (maxCounts[type] || 1)
+        result.push({ lat: cell.lat, lng: cell.lng, type, count, intensity })
+      })
+    })
+    
+    return result
+  }, [visibleStores])
+
   const dongMap = useMemo(() => {
     const map = new Map<string, Dong>()
     dongs.forEach(dong => map.set(`${dong.시군구} ${dong.행정동}`, dong))
@@ -383,7 +420,7 @@ export default function MapPage() {
     const dong = dongMap.get(feature.properties.temp)
     const color = dong ? CLUSTER_COLORS[dong.대표특징] || '#607D8B' : '#CCCCCC'
     const isSelected = selectedDong && dong?.행정동코드 === selectedDong.행정동코드
-    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: isSelected ? 0.9 : 0.7 }
+    return { fillColor: color, weight: isSelected ? 3 : 1, opacity: 1, color: isSelected ? '#1e40af' : '#fff', fillOpacity: isSelected ? 0.5 : 0.35 }
   }
 
   const onEachFeature = (feature: GeoJSONFeature, layer: L.Layer) => {
@@ -392,10 +429,10 @@ export default function MapPage() {
       layer.bindTooltip(`${dong.행정동} (${dong.대표특징})`, { sticky: true })
       ;(layer as L.Path).on({
         click: () => handleDongClick(dong),
-        mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.9 }),
+        mouseover: (e: L.LeafletMouseEvent) => (e.target as L.Path).setStyle({ weight: 3, fillOpacity: 0.6 }),
         mouseout: (e: L.LeafletMouseEvent) => {
           const isSelected = selectedDong && dong.행정동코드 === selectedDong.행정동코드
-          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.9 : 0.7 })
+          ;(e.target as L.Path).setStyle({ weight: isSelected ? 3 : 1, fillOpacity: isSelected ? 0.5 : 0.35 })
         }
       })
     }
@@ -494,19 +531,29 @@ export default function MapPage() {
             )}
             <ZoomHandler onZoomChange={setZoomLevel} />
             <FlyToHandler bounds={selectedDongBounds} />
-            {visibleStores.map(store => (
-              <Circle key={store.id} center={[store.lat, store.lng]} radius={15} pathOptions={{ fillColor: STORE_COLORS[store.type], fillOpacity: 0.6, stroke: false }} />
+            {heatmapData.map((cell, idx) => (
+              <Circle 
+                key={`heat-${idx}`} 
+                center={[cell.lat, cell.lng]} 
+                radius={25 + cell.intensity * 35} 
+                pathOptions={{ 
+                  fillColor: STORE_COLORS[cell.type], 
+                  fillOpacity: 0.3 + cell.intensity * 0.5, 
+                  stroke: false 
+                }} 
+              />
             ))}
           </MapContainer>
-          {visibleStores.length > 0 && (
-            <div className="absolute top-2 right-2 bg-white px-2 py-1.5 rounded shadow text-xs z-[1000]">
-              <div className="font-semibold mb-1">업종 ({visibleStores.length}개)</div>
+          {heatmapData.length > 0 && (
+            <div className="absolute top-2 right-2 bg-white/90 px-2 py-1.5 rounded shadow text-xs z-[1000]">
+              <div className="font-semibold mb-1">업종 히트맵 ({visibleStores.length}개)</div>
               {Object.entries(STORE_COLORS).map(([type, color]) => (
-                <div key={type} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }}></span><span>{type}</span></div>
+                <div key={type} className="flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color, opacity: 0.7 }}></span><span>{type}</span></div>
               ))}
+              <div className="mt-1 pt-1 border-t text-[10px] text-gray-500">진할수록 밀집</div>
             </div>
           )}
-          <div className="absolute bottom-2 left-2 bg-white px-2 py-1 rounded shadow text-xs z-[1000]">
+          <div className="absolute bottom-2 left-2 bg-white/90 px-2 py-1 rounded shadow text-xs z-[1000]">
             {selectedDong ? `${selectedDong.행정동} 업소 ${visibleStores.length}개` : '동을 선택하세요'}
           </div>
         </div>
