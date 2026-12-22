@@ -163,64 +163,30 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
   const lines = text.split('\n')
   let currentSection: { title: string, feature?: string, strategy?: string, evidence?: string } | null = null
   let oneLiner = ''
-  let summary = ''
-  let inOneLiner = false
-  let inSummary = false
-  let inCheckSection = false
+  const summary = ''
   
-  lines.forEach(line => {
+  for (const line of lines) {
     const cleaned = line.replace(/\*\*/g, '').trim()
-    if (!cleaned) return
+    if (!cleaned) continue
+    if (cleaned === '한 줄 정의' || cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) continue
+    if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) break
     
-    if (cleaned === '한 줄 정의' || cleaned.includes('한 줄 정의')) {
-      inOneLiner = true
-      inSummary = false
-      return
-    }
-    if (cleaned === '특징과 전략적 의미' || cleaned.includes('특징과 전략적 의미')) {
-      inOneLiner = false
-      inSummary = false
-      return
-    }
-    if (cleaned === '종합 전략 방향' || cleaned.includes('종합 전략 방향')) {
-      inOneLiner = false
-      inSummary = true
-      inCheckSection = false
-      return
-    }
-    if (cleaned === '확인할 것' || cleaned.includes('확인할 것')) {
-      inCheckSection = true
-      inSummary = false
-      return
-    }
-    
-    if (inCheckSection) return
-    
-    if (inOneLiner && !oneLiner) {
-      oneLiner = cleaned
-      inOneLiner = false
-      return
-    }
-    
-    if (inSummary && !summary) {
-      summary = cleaned
-      inSummary = false
-      return
-    }
-    
-    if (cleaned.match(/^\d+\.\s/)) {
+    const numMatch = cleaned.match(/^(\d+)\.\s*(.+)/)
+    if (numMatch) {
       if (currentSection) sections.push(currentSection)
-      currentSection = { title: cleaned }
-    } else if (cleaned.match(/^-?\s*(특징|설명)\s*[:：]/)) {
-      if (currentSection) currentSection.feature = cleaned.replace(/^-?\s*(특징|설명)\s*[:：]\s*/, '')
-    } else if (cleaned.match(/^-?\s*(전략\s*Tip|그래서)\s*[:：]/i)) {
-      if (currentSection) currentSection.strategy = cleaned.replace(/^-?\s*(전략\s*Tip|그래서)\s*[:：]\s*/i, '')
-    } else if (cleaned.match(/^-?\s*근거\s*[:：]/)) {
-      if (currentSection) currentSection.evidence = cleaned.replace(/^-?\s*근거\s*[:：]\s*/, '')
-    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^-?\s*(전략|근거)/)) {
+      currentSection = { title: `${sections.length + 1}. ${numMatch[2]}` }
+    } else if (cleaned.match(/^[•\-]\s*(특징|설명)\s*[:：]/)) {
+      if (currentSection) currentSection.feature = cleaned.replace(/^[•\-]\s*(특징|설명)\s*[:：]\s*/, '')
+    } else if (cleaned.match(/^[•\-]\s*전략\s*Tip\s*[:：]/i)) {
+      if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*전략\s*Tip\s*[:：]\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*근거\s*[:：]/)) {
+      if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*근거\s*[:：]\s*/, '')
+    } else if (!oneLiner && !currentSection && cleaned.length > 15 && !cleaned.match(/^\d+\./) && !cleaned.match(/^[•\-]/)) {
+      oneLiner = cleaned
+    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-]/)) {
       currentSection.feature = cleaned
     }
-  })
+  }
   if (currentSection) sections.push(currentSection)
   
   // 파싱 실패 시: 번호 패턴으로 직접 분할 시도
