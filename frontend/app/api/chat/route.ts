@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
         'anthropic-version': '2023-06-01'
       },
       body: JSON.stringify({
-        model: 'claude-sonnet-5-6',
+        model: 'claude-opus-4-20250514',
         max_tokens: 1500,
         system: SYSTEM_PROMPT,
         messages

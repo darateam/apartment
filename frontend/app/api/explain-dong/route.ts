@@ -336,7 +336,7 @@ async function runAgentLoop(
   details: Record<string, DongDetails>,
   apiKey: string
 ): Promise<ExplanationResult> {
-  const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-4-20250514'
+  const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-4-20250514'
   const MAX_TURNS = 12
   
   const dong = getDongByCode(dongs, dongCode)
