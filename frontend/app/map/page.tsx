@@ -960,12 +960,12 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 차트 | 한줄설명 */}
+              {/* 차트 | 한줄설명 (3:7 비율) */}
               <div className="flex items-start gap-3">
-                <div className="flex-shrink-0">
-                  <RadarChart dong={selectedDong} size={110} />
+                <div className="w-[30%] flex justify-center">
+                  <RadarChart dong={selectedDong} size={120} />
                 </div>
-                <div className="flex-1 flex items-center">
+                <div className="w-[70%] flex items-center">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : analysisLoading ? (
@@ -977,8 +977,8 @@ export default function MapPage() {
               </div>
               {/* 지수 현황 */}
               <div className="mt-3 p-2 bg-white rounded border">
-                <p className="text-[10px] font-semibold text-gray-600 mb-1">📊 지수 현황 (서울 평균=1)</p>
-                <div className="grid grid-cols-5 gap-1 text-center text-xs">
+                <p className="text-xs font-semibold text-gray-600 mb-1">📊 지수 현황 (서울 평균=1)</p>
+                <div className="grid grid-cols-5 gap-1 text-center text-sm">
                   {[
                     { label: '가족 지수', value: selectedDong.가족지수 },
                     { label: '생활 지수', value: selectedDong.생활지수 },
@@ -994,7 +994,7 @@ export default function MapPage() {
                     else if (v <= 0.8) colorClass = 'text-red-400'
                     return (
                       <div key={item.label}>
-                        <div className="text-gray-500 text-[10px]">{item.label}</div>
+                        <div className="text-gray-500 text-xs">{item.label}</div>
                         <div className={`font-bold ${colorClass}`}>
                           {item.value?.toFixed(2) || '-'}
                         </div>
