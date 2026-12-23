@@ -832,11 +832,11 @@ export default function MapPage() {
                 ))}
               </div>
               <div className="flex items-center gap-2 relative">
-                <span className="text-xs text-gray-500 shrink-0">🏠 주소:</span>
+                <span className="text-xs text-gray-500 shrink-0">🏠 주소/아파트:</span>
                 <div className="flex-1 flex gap-1 relative">
                   <input
                     type="text"
-                    placeholder="주소 입력 (예: 강남대로 584)"
+                    placeholder="주소 또는 아파트명 입력 (예: 헬리오시티, 강남대로 584)"
                     value={apartmentSearch}
                     onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
                     onKeyPress={handleApartmentKeyPress}
