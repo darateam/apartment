@@ -381,21 +381,20 @@ async function runAgentLoop(
   let citations: unknown[] = []
   
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const requestBody = JSON.stringify({
-      model: MODEL,
-      max_tokens: 4096,
-      system: systemPrompt,
-      tools: [...TOOL_SCHEMAS, WEB_SEARCH],
-      messages
-    })
     const response = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Type': 'application/json',
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01'
       },
-      body: Buffer.from(requestBody, 'utf-8')
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4096,
+        system: systemPrompt,
+        tools: TOOL_SCHEMAS,
+        messages
+      })
     })
     
     if (!response.ok) {
@@ -453,21 +452,20 @@ async function runAgentLoop(
     
     messages.push({ role: 'user', content: fixMessage })
     
-    const fixRequestBody = JSON.stringify({
-      model: MODEL,
-      max_tokens: 4096,
-      system: systemPrompt,
-      tools: [...TOOL_SCHEMAS, WEB_SEARCH],
-      messages
-    })
     const fixResponse = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Type': 'application/json',
         'x-api-key': apiKey,
         'anthropic-version': '2023-06-01'
       },
-      body: Buffer.from(fixRequestBody, 'utf-8')
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 4096,
+        system: systemPrompt,
+        tools: TOOL_SCHEMAS,
+        messages
+      })
     })
     
     if (fixResponse.ok) {

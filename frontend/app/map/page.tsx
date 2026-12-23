@@ -83,7 +83,7 @@ interface AnalysisSection {
 
 function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
   const center = size / 2
-  const radius = size * 0.38
+  const radius = size * 0.28
   
   const labels = ['가족 지수', '생활 지수', '1인 지수', '오피스 지수', '건강 지수']
   const values = [
