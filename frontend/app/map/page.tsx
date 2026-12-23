@@ -946,12 +946,12 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 바차트 | 한줄설명 (4:6 비율) */}
-              <div className="flex items-start gap-3">
-                <div className="w-[40%]">
+              {/* 바차트 | 한줄설명 (4:6 비율, 모바일에서는 세로) */}
+              <div className="flex flex-col lg:flex-row items-start gap-3">
+                <div className="w-full lg:w-[40%]">
                   <IndexBarChart dong={selectedDong} />
                 </div>
-                <div className="w-[60%] flex items-center pl-1">
+                <div className="w-full lg:w-[60%] flex items-center lg:pl-1">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p className="text-xs text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : analysisLoading ? (
