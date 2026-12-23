@@ -81,59 +81,45 @@ interface AnalysisSection {
   hypothesis?: string
 }
 
-function RadarChart({ dong, size = 180 }: { dong: Dong, size?: number }) {
-  const center = size / 2
-  const radius = size * 0.28
-  
-  const labels = ['가족 지수', '생활 지수', '1인 지수', '오피스 지수', '건강 지수']
-  const values = [
-    dong.가족지수 || 0, dong.생활지수 || 0, dong['1인지수'] || 0,
-    dong.오피스지수 || 0, dong.건강지수 || 0
+function IndexBarChart({ dong }: { dong: Dong }) {
+  const items = [
+    { label: '가족 지수', value: dong.가족지수 || 0 },
+    { label: '생활 지수', value: dong.생활지수 || 0 },
+    { label: '1인 지수', value: dong['1인지수'] || 0 },
+    { label: '오피스 지수', value: dong.오피스지수 || 0 },
+    { label: '건강 지수', value: dong.건강지수 || 0 }
   ]
-  
-  const angleStep = (2 * Math.PI) / 5
-  const startAngle = -Math.PI / 2
-  
-  const gridMax = 2
-  
-  const getGridPoint = (index: number, value: number) => {
-    const angle = startAngle + index * angleStep
-    const clampedValue = Math.min(value, gridMax)
-    const r = (clampedValue / gridMax) * radius
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const getLabelPoint = (index: number) => {
-    const angle = startAngle + index * angleStep
-    const r = radius + 14
-    return { x: center + r * Math.cos(angle), y: center + r * Math.sin(angle) }
-  }
-  
-  const dataPoints = values.map((v, i) => getGridPoint(i, v))
-  const pathD = dataPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-  const baselinePoints = Array.from({ length: 5 }, (_, i) => getGridPoint(i, 1))
-  const baselinePath = baselinePoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
+  const maxValue = 2.5
   
   return (
-    <svg width={size} height={size}>
-      {[0.5, 1, 1.5, 2].map(level => {
-        const gridPoints = Array.from({ length: 5 }, (_, i) => getGridPoint(i, level))
-        const gridPath = gridPoints.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(' ') + ' Z'
-        return <path key={level} d={gridPath} fill="none" stroke="#d1d5db" strokeWidth="1" />
-      })}
-      {Array.from({ length: 5 }, (_, i) => {
-        const endPoint = getGridPoint(i, gridMax)
-        return <line key={i} x1={center} y1={center} x2={endPoint.x} y2={endPoint.y} stroke="#d1d5db" strokeWidth="1" />
-      })}
-      <path d={baselinePath} fill="none" stroke="#f97316" strokeWidth="2" strokeDasharray="4,2" opacity="0.8" />
-      <path d={pathD} fill="rgba(59, 130, 246, 0.3)" stroke="#3b82f6" strokeWidth="2" />
-      {labels.map((label, i) => {
-        const lp = getLabelPoint(i)
+    <div className="w-full">
+      {items.map((item, i) => {
+        const widthPct = Math.min((item.value / maxValue) * 100, 100)
+        const baselinePct = (1 / maxValue) * 100
+        let valueColor = 'text-gray-700'
+        if (item.value >= 1.5) valueColor = 'text-blue-600 font-bold'
+        else if (item.value <= 0.5) valueColor = 'text-red-500 font-bold'
+        
         return (
-          <text key={i} x={lp.x} y={lp.y} textAnchor="middle" dominantBaseline="middle" style={{ fontSize: '10px', fontWeight: 500 }} className="fill-gray-700">{label}</text>
+          <div key={i} className="flex items-center gap-2 mb-1">
+            <div className="w-16 text-xs text-gray-600 shrink-0">{item.label}</div>
+            <div className="flex-1 h-5 bg-gray-100 rounded relative">
+              <div 
+                className="h-full bg-purple-400 rounded" 
+                style={{ width: `${widthPct}%` }}
+              />
+              <div 
+                className="absolute top-0 bottom-0 w-0.5 bg-purple-700"
+                style={{ left: `${baselinePct}%` }}
+                title="서울 평균 (1.0)"
+              />
+            </div>
+            <div className={`w-10 text-right text-sm ${valueColor}`}>{item.value.toFixed(2)}</div>
+          </div>
         )
       })}
-    </svg>
+      <p className="text-[10px] text-gray-400 text-center mt-1">세로선 = 서울 평균(1.0)</p>
+    </div>
   )
 }
 
@@ -960,12 +946,12 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 차트 | 한줄설명 (3:7 비율) */}
+              {/* 바차트 | 한줄설명 (3:7 비율) */}
               <div className="flex items-start gap-3">
-                <div className="w-[30%] flex justify-center">
-                  <RadarChart dong={selectedDong} size={120} />
+                <div className="w-[35%]">
+                  <IndexBarChart dong={selectedDong} />
                 </div>
-                <div className="w-[70%] flex items-center">
+                <div className="w-[65%] flex items-center">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : analysisLoading ? (
@@ -975,33 +961,16 @@ export default function MapPage() {
                   )}
                 </div>
               </div>
-              {/* 지수 현황 */}
+              {/* 지수 설명 */}
               <div className="mt-3 p-2 bg-white rounded border">
-                <p className="text-xs font-semibold text-gray-600 mb-1">📊 지수 현황 (서울 평균=1)</p>
-                <div className="grid grid-cols-5 gap-1 text-center text-sm">
-                  {[
-                    { label: '가족 지수', value: selectedDong.가족지수 },
-                    { label: '생활 지수', value: selectedDong.생활지수 },
-                    { label: '1인 지수', value: selectedDong['1인지수'] },
-                    { label: '오피스 지수', value: selectedDong.오피스지수 },
-                    { label: '건강 지수', value: selectedDong.건강지수 }
-                  ].map(item => {
-                    const v = item.value || 0
-                    let colorClass = 'text-gray-600'
-                    if (v >= 1.5) colorClass = 'text-blue-700'
-                    else if (v >= 1.2) colorClass = 'text-blue-500'
-                    else if (v <= 0.5) colorClass = 'text-red-600'
-                    else if (v <= 0.8) colorClass = 'text-red-400'
-                    return (
-                      <div key={item.label}>
-                        <div className="text-gray-500 text-xs">{item.label}</div>
-                        <div className={`font-bold ${colorClass}`}>
-                          {item.value?.toFixed(2) || '-'}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
+                <p className="text-xs font-semibold text-gray-600 mb-2">📊 지수 설명</p>
+                <ul className="text-xs text-gray-600 space-y-1">
+                  <li><span className="font-medium text-gray-700">가족 지수</span> : 아이 키우는 집이 많은 동네 (학원·소아과·태권도 등)</li>
+                  <li><span className="font-medium text-gray-700">생활 지수</span> : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실 등)</li>
+                  <li><span className="font-medium text-gray-700">1인 지수</span> : 혼자 사는 학생·청년이 많은 동네 (고시원·빨래방·편의점 등)</li>
+                  <li><span className="font-medium text-gray-700">오피스 지수</span> : 직장인이 낮에 머무는 업무지구 (컨설팅·광고·디자인 등)</li>
+                  <li><span className="font-medium text-gray-700">건강 지수</span> : 운동·건강에 돈 쓰는 동네 (필라테스·헬스장·약국 등)</li>
+                </ul>
               </div>
               </div>
 

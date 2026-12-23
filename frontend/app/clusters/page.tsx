@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { Cluster, CLUSTER_COLORS } from '@/types'
-import Header from '@/components/Header'
 
 const CLUSTER_DESCRIPTIONS: Record<string, string> = {
   '1인·청년 주거': '원룸, 고시원, 오피스텔이 밀집한 1인 가구 중심 거주지역. 대학가, 역세권에 많다.',
@@ -144,7 +143,6 @@ export default function ClustersPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
       <main className="p-6 space-y-6">
         <div className="flex justify-center gap-6 text-sm text-gray-500 mb-4">
           <span>총 <strong className="text-gray-900">{totalDongs}</strong>개 동</span>

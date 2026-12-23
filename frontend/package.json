@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@tanstack/react-table": "^8.11.2",
     "clsx": "^2.1.0",
     "leaflet": "^1.9.4",
