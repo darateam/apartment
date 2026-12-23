@@ -149,7 +149,7 @@ function callClaude(apiKey: string, body: object): Promise<{ content: Array<{ ty
 }
 
 async function runAgent(dongCode: string, dongs: DongData[], clusters: ClusterData[], details: Record<string, DongDetails>, apiKey: string) {
-  const MODEL = 'claude-sonnet-4-20250514'
+  const MODEL = 'claude-3-5-sonnet-20241022'
   
   const system = `You analyze Seoul dong commercial districts for HY sales strategy.
 Index 1 = Seoul average. Family=families with children, Living=long-term residents, Single=young singles, Office=business district, Health=health-conscious.
