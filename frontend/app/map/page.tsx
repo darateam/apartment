@@ -114,7 +114,7 @@ function IndexBarChart({ dong }: { dong: Dong }) {
                 title="서울 평균 (1.0)"
               />
             </div>
-            <div className={`w-9 text-right text-sm ${valueColor} ml-0.5`}>{item.value.toFixed(2)}</div>
+            <div className={`w-8 text-right text-xs ${valueColor}`}>{item.value.toFixed(2)}</div>
           </div>
         )
       })}
@@ -953,17 +953,17 @@ export default function MapPage() {
                 </div>
                 <div className="w-[60%] flex items-center pl-1">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
-                    <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
+                    <p className="text-xs text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : analysisLoading ? (
-                    <p className="text-sm text-gray-400">AI 분석 중...</p>
+                    <p className="text-xs text-gray-400">AI 분석 중...</p>
                   ) : (
-                    <p className="text-sm text-gray-400">동을 선택하면 AI 분석이 시작됩니다</p>
+                    <p className="text-xs text-gray-400">동을 선택하면 AI 분석이 시작됩니다</p>
                   )}
                 </div>
               </div>
               {/* 지수 설명 (토글) */}
               <details className="mt-3 p-2 bg-white rounded border">
-                <summary className="text-xs font-semibold text-gray-600 cursor-pointer">📊 지수 설명 (클릭하여 펼치기)</summary>
+                <summary className="text-xs font-semibold text-gray-600 cursor-pointer">지수 설명 (클릭하여 펼치기)</summary>
                 <ul className="text-xs text-gray-600 space-y-1 mt-2 list-disc list-inside">
                   <li><span className="font-medium text-gray-700">가족 지수</span> : 아이 키우는 집이 많은 동네 (학원·소아과·태권도 등)</li>
                   <li><span className="font-medium text-gray-700">생활 지수</span> : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실 등)</li>
@@ -1003,7 +1003,6 @@ export default function MapPage() {
                       )}
                       {section.evidence && (
                         <div className="mb-2 p-2 bg-gray-50 rounded">
-                          <p className="text-xs font-semibold text-gray-500 mb-1">근거</p>
                           <p className="text-xs text-gray-600">{section.evidence}</p>
                         </div>
                       )}
