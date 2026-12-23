@@ -366,7 +366,9 @@ async function runAgentLoop(
    - 전략 Tip: {HY FM이 어떻게 해야 하는지}
    - 근거: 상권데이터 : {수치}
 
-(4~6개 특징)`
+(4~6개 특징)
+
+**중요**: "종합 전략 방향" 섹션은 출력하지 말 것.`
   
   interface Message {
     role: 'user' | 'assistant'
