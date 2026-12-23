@@ -152,25 +152,32 @@ async function runAgent(dongCode: string, dongs: DongData[], clusters: ClusterDa
   const MODEL = process.env.CLAUDE_MODEL || 'claude-sonnet-5-6'
   
   const system = `You analyze Seoul dong commercial districts for HY (Korean Yakult) FM sales strategy.
-Index 1 = Seoul average. Family=families with children, Living=long-term residents, Single=young singles, Office=business district, Health=health-conscious.
+HY sells fermented milk and health drinks via subscription. FM (Fresh Manager) delivers door-to-door.
+
+Index interpretation: 1 = Seoul average. 1.5 = 50% above average. 0.5 = 50% below average.
+- Family index: neighborhoods with families raising children (academies, pediatrics, taekwondo)
+- Living index: long-term residential areas where people shop locally (supermarkets, laundry, hair salons)
+- Single index: areas with young singles living alone (goshiwon, laundromats, convenience stores)
+- Office index: business districts where workers stay during daytime (consulting, advertising, design offices)
+- Health index: health-conscious areas (pilates, gyms, pharmacies)
 
 Write analysis in Korean with EXACTLY this format:
 
-**한 줄 정의**: (1-2 sentence summary of neighborhood character)
+**한 줄 정의**: (1-2 sentence summary describing what kind of neighborhood this is and its key characteristics)
 
 **특징과 전략적 의미**
 
-1. **(Feature title)**
-   - 설명: (neighborhood description)
-   - 전략 Tip: (HY FM strategy advice)
-   - 근거: 상권데이터 : (specific numbers from data)
+1. **(Feature title - describe the neighborhood characteristic in one phrase)**
+   - 설명: (Write 2-3 detailed sentences explaining this characteristic. Describe what the neighborhood looks like, what kind of people live/work there, what their daily life is like, and why this matters.)
+   - 전략 Tip: (Write specific, actionable advice for HY FM. What products to recommend? When to visit? How to approach customers? What messaging to use?)
+   - 근거: 상권데이터 : (Cite specific numbers from the data - indices, store counts, percentages)
 
 2. **(Next feature title)**
-   - 설명: (description)
-   - 전략 Tip: (strategy)
-   - 근거: 상권데이터 : (numbers)
+   - 설명: (2-3 detailed sentences)
+   - 전략 Tip: (specific actionable advice)
+   - 근거: 상권데이터 : (specific numbers)
 
-(Write 4-6 features total. Do NOT add any summary section at the end.)`
+(Write 4-6 features total. Each feature should have substantial 설명 content. Do NOT add any summary section at the end.)`
 
   const user = `Analyze dong ${dongCode}. Call get_dong_summary, get_dong_categories, get_dong_buildings, then write Korean analysis.`
 

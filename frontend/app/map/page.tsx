@@ -114,7 +114,7 @@ function IndexBarChart({ dong }: { dong: Dong }) {
                 title="서울 평균 (1.0)"
               />
             </div>
-            <div className={`w-10 text-right text-sm ${valueColor}`}>{item.value.toFixed(2)}</div>
+            <div className={`w-9 text-right text-sm ${valueColor} ml-0.5`}>{item.value.toFixed(2)}</div>
           </div>
         )
       })}
@@ -947,11 +947,11 @@ export default function MapPage() {
 
             <div className="p-3 border-b bg-gray-50">
               {/* 바차트 | 한줄설명 (4:6 비율) */}
-              <div className="flex items-start gap-2">
+              <div className="flex items-start gap-3">
                 <div className="w-[40%]">
                   <IndexBarChart dong={selectedDong} />
                 </div>
-                <div className="w-[60%] flex items-center">
+                <div className="w-[60%] flex items-center pl-1">
                   {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
                     <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
                   ) : analysisLoading ? (
