@@ -974,6 +974,8 @@ export default function MapPage() {
               </details>
               </div>
 
+            <div className="h-[2px] bg-gray-200"></div>
+
             <div className="flex-1 overflow-y-auto px-4 py-2">
               {analysisLoading ? (
                 <div className="flex items-center justify-center h-32">
@@ -991,10 +993,7 @@ export default function MapPage() {
                       onToggle={() => setSelectedStrategy(selectedStrategy === i ? null : i)}
                     >
                       {section.feature && (
-                        <div className="mb-2">
-                          <p className="text-xs font-semibold text-gray-600 mb-1">📝 설명</p>
-                          <p className="text-sm leading-relaxed text-gray-700">{section.feature}</p>
-                        </div>
+                        <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>
                       )}
                       {section.strategy && (
                         <div className="mb-2 p-3 bg-blue-50 rounded-lg">
@@ -1004,7 +1003,7 @@ export default function MapPage() {
                       )}
                       {section.evidence && (
                         <div className="mb-2 p-2 bg-gray-50 rounded">
-                          <p className="text-xs font-semibold text-gray-500 mb-1">📊 근거</p>
+                          <p className="text-xs font-semibold text-gray-500 mb-1">근거</p>
                           <p className="text-xs text-gray-600">{section.evidence}</p>
                         </div>
                       )}
