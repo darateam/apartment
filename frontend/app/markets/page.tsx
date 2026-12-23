@@ -62,6 +62,57 @@ function FlyToHandlerInner({ center }: { center: [number, number] | null }) {
 }
 const FlyToHandler = dynamic(() => Promise.resolve(FlyToHandlerInner), { ssr: false })
 
+function parseAnalysisText(text: string): { oneLiner: string, sections: { title: string, feature?: string, strategy?: string, evidence?: string }[] } {
+  const sections: { title: string, feature?: string, strategy?: string, evidence?: string }[] = []
+  const lines = text.split('\n')
+  let currentSection: { title: string, feature?: string, strategy?: string, evidence?: string } | null = null
+  let oneLiner = ''
+  
+  for (const line of lines) {
+    const cleaned = line.replace(/\*\*/g, '').trim()
+    if (!cleaned) continue
+    
+    if (cleaned.startsWith('한 줄 정의') && cleaned.includes(':')) {
+      oneLiner = cleaned.split(':').slice(1).join(':').trim()
+      continue
+    }
+    
+    const numMatch = cleaned.match(/^(\d+)[\.\)\s]+\s*(.+)/)
+    if (numMatch) {
+      if (currentSection) sections.push(currentSection)
+      currentSection = { title: `${sections.length + 1}. ${numMatch[2]}` }
+    } else if (cleaned.match(/^[•\-]\s*설명\s*[:：]/i)) {
+      if (currentSection) currentSection.feature = cleaned.replace(/^[•\-]\s*설명\s*[:：]\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*(전략\s*Tip|전략팁)\s*[:：]/i)) {
+      if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*(전략\s*Tip|전략팁)\s*[:：]\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*상권데이터\s*[:：]/i)) {
+      if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*상권데이터\s*[:：]\s*/i, '')
+    } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-]/)) {
+      currentSection.feature = (currentSection.feature || '') + ' ' + cleaned
+      currentSection.feature = currentSection.feature.trim()
+    }
+  }
+  if (currentSection) sections.push(currentSection)
+  
+  return { oneLiner, sections }
+}
+
+function ToggleSection({ title, children, defaultOpen = false }: { title: string, children: React.ReactNode, defaultOpen?: boolean }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen)
+  return (
+    <div className="border-b border-gray-100">
+      <button 
+        onClick={() => setIsOpen(!isOpen)} 
+        className="w-full flex items-center justify-between py-3 px-2 text-left hover:bg-gray-50 rounded"
+      >
+        <span className="font-semibold text-sm text-green-700">{title}</span>
+        <span className="text-gray-400 text-sm">{isOpen ? '▲' : '▼'}</span>
+      </button>
+      {isOpen && <div className="pb-3 pl-4 text-sm text-gray-700">{children}</div>}
+    </div>
+  )
+}
+
 export default function MarketsPage() {
   const [markets, setMarkets] = useState<Market[]>([])
   const [loading, setLoading] = useState(true)
@@ -71,8 +122,9 @@ export default function MarketsPage() {
   const [selectedRegion, setSelectedRegion] = useState<string>('')
   const [selectedType, setSelectedType] = useState<string>('')
   const [flyToCenter, setFlyToCenter] = useState<[number, number] | null>(null)
-  const [mapKey, setMapKey] = useState(0)
   const [markerIcon, setMarkerIcon] = useState<L.Icon | null>(null)
+  const [analysisResult, setAnalysisResult] = useState<string>('')
+  const [analysisLoading, setAnalysisLoading] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -133,10 +185,28 @@ export default function MarketsPage() {
     })
   }, [markets, searchTerm, selectedRegion, selectedType])
 
-  const handleMarketClick = (market: Market) => {
+  const handleMarketClick = async (market: Market) => {
     setSelectedMarket(market)
+    setAnalysisResult('')
+    setAnalysisLoading(true)
+    
     if (market.latitude && market.longitude) {
       setFlyToCenter([parseFloat(market.latitude), parseFloat(market.longitude)])
+    }
+
+    try {
+      const res = await fetch('/api/explain-market', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ market })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || '분석 실패')
+      setAnalysisResult(data.explanation || '')
+    } catch (err) {
+      setAnalysisResult(`오류: ${err instanceof Error ? err.message : '알 수 없는 오류'}`)
+    } finally {
+      setAnalysisLoading(false)
     }
   }
 
@@ -149,7 +219,7 @@ export default function MarketsPage() {
     return (
       <div className="min-h-screen bg-gray-50">
         <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500"></div>
         </div>
       </div>
     )
@@ -242,7 +312,7 @@ export default function MarketsPage() {
                     {filteredMarkets.slice(0, 100).map((market, idx) => (
                       <tr 
                         key={`${market.mrktNm}-${idx}`}
-                        className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-blue-50' : ''}`}
+                        className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
                         onClick={() => handleMarketClick(market)}
                       >
                         <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
@@ -264,7 +334,7 @@ export default function MarketsPage() {
             </div>
           </div>
 
-          {/* 오른쪽: 시장 상세 정보 */}
+          {/* 오른쪽: 시장 상세 정보 + AI 분석 */}
           <div className="w-full lg:flex-1 flex flex-col bg-white rounded-lg shadow overflow-hidden min-h-[400px] lg:min-h-0 order-2">
             {selectedMarket ? (
               <>
@@ -277,66 +347,87 @@ export default function MarketsPage() {
                         <span className="text-green-100 text-sm">점포 {selectedMarket.storNumber || '-'}개</span>
                       </div>
                     </div>
-                    <button onClick={() => setSelectedMarket(null)} className="text-white/70 hover:text-white text-xl">×</button>
+                    <button onClick={() => { setSelectedMarket(null); setAnalysisResult('') }} className="text-white/70 hover:text-white text-xl">×</button>
                   </div>
                 </div>
 
-                <div className="p-4 border-b bg-gray-50">
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div>
-                      <span className="text-gray-500">주소</span>
-                      <p className="font-medium text-gray-800">{selectedMarket.rdnmadr}</p>
+                <div className="p-3 border-b bg-gray-50">
+                  <div className="flex flex-col lg:flex-row gap-3">
+                    {/* 기본 정보 */}
+                    <div className="w-full lg:w-[40%]">
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                          <span className="text-gray-500">개설주기</span>
+                          <p className="font-medium">{selectedMarket.mrktEstblCycle || '-'}</p>
+                        </div>
+                        <div>
+                          <span className="text-gray-500">개설연도</span>
+                          <p className="font-medium">{selectedMarket.estblYear || '-'}년</p>
+                        </div>
+                      </div>
+                      <div className="flex gap-2 mt-2">
+                        <div className={`px-2 py-1 rounded text-center text-xs ${selectedMarket.prkplceYn === 'Y' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
+                          🅿️ 주차장
+                        </div>
+                        <div className={`px-2 py-1 rounded text-center text-xs ${selectedMarket.pblicToiletYn === 'Y' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-400'}`}>
+                          🚻 화장실
+                        </div>
+                      </div>
+                      <div className="mt-2">
+                        <span className="text-xs text-gray-500">취급품목</span>
+                        <div className="flex flex-wrap gap-1 mt-1">
+                          {getProductList(selectedMarket.trtmntPrdlst).slice(0, 5).map((product, idx) => (
+                            <span key={idx} className="px-1.5 py-0.5 bg-green-100 text-green-700 rounded text-[10px]">
+                              {product}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-gray-500">개설주기</span>
-                      <p className="font-medium text-gray-800">{selectedMarket.mrktEstblCycle || '-'}</p>
-                    </div>
-                    <div>
-                      <span className="text-gray-500">개설연도</span>
-                      <p className="font-medium text-gray-800">{selectedMarket.estblYear || '-'}년</p>
-                    </div>
-                    <div>
-                      <span className="text-gray-500">전화번호</span>
-                      <p className="font-medium text-gray-800">{selectedMarket.phoneNumber || '-'}</p>
+                    {/* AI 한줄 요약 */}
+                    <div className="w-full lg:w-[60%] flex items-center">
+                      {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
+                        <p className="text-xs text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
+                      ) : analysisLoading ? (
+                        <p className="text-xs text-gray-400">AI 분석 중...</p>
+                      ) : (
+                        <p className="text-xs text-gray-400">시장을 선택하면 AI 분석이 시작됩니다</p>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="p-4 border-b">
-                  <h3 className="font-semibold text-gray-700 mb-2">편의시설</h3>
-                  <div className="flex gap-3">
-                    <div className={`px-3 py-2 rounded-lg text-center ${selectedMarket.prkplceYn === 'Y' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-400'}`}>
-                      <div className="text-lg">🅿️</div>
-                      <div className="text-xs">주차장</div>
-                    </div>
-                    <div className={`px-3 py-2 rounded-lg text-center ${selectedMarket.pblicToiletYn === 'Y' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-400'}`}>
-                      <div className="text-lg">🚻</div>
-                      <div className="text-xs">화장실</div>
-                    </div>
-                  </div>
-                </div>
+                <div className="h-[2px] bg-gray-200"></div>
 
-                <div className="p-4 flex-1 overflow-y-auto">
-                  <h3 className="font-semibold text-gray-700 mb-2">취급품목</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {getProductList(selectedMarket.trtmntPrdlst).map((product, idx) => (
-                      <span key={idx} className="px-2 py-1 bg-green-100 text-green-700 rounded-full text-xs">
-                        {product}
-                      </span>
-                    ))}
-                  </div>
-
-                  {selectedMarket.homepageUrl && (
-                    <div className="mt-4">
-                      <a 
-                        href={selectedMarket.homepageUrl} 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:underline text-sm"
-                      >
-                        홈페이지 방문 →
-                      </a>
+                <div className="flex-1 overflow-y-auto px-4 py-2">
+                  {analysisLoading ? (
+                    <div className="flex items-center justify-center h-32">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500"></div>
+                      <span className="ml-3 text-gray-500">AI 분석 중...</span>
                     </div>
+                  ) : analysisResult ? (
+                    <div>
+                      {parseAnalysisText(analysisResult).sections.map((section, i) => (
+                        <ToggleSection key={i} title={section.title}>
+                          {section.feature && (
+                            <p className="mb-2 text-sm leading-relaxed text-gray-700">{section.feature}</p>
+                          )}
+                          {section.strategy && (
+                            <div className="mb-2 p-3 bg-green-50 rounded-lg">
+                              <p className="text-xs font-semibold text-green-700 mb-1">전략 Tip</p>
+                              <p className="text-sm leading-relaxed text-gray-700">{section.strategy}</p>
+                            </div>
+                          )}
+                          {section.evidence && (
+                            <div className="mb-2 p-2 bg-gray-50 rounded">
+                              <p className="text-xs text-gray-600">{section.evidence}</p>
+                            </div>
+                          )}
+                        </ToggleSection>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center text-gray-400 mt-8"><p>분석 결과가 여기에 표시됩니다</p></div>
                   )}
                 </div>
               </>
@@ -366,7 +457,7 @@ export default function MarketsPage() {
                   {filteredMarkets.slice(0, 50).map((market, idx) => (
                     <tr 
                       key={`mobile-${market.mrktNm}-${idx}`}
-                      className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-blue-50' : ''}`}
+                      className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
                       onClick={() => handleMarketClick(market)}
                     >
                       <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
