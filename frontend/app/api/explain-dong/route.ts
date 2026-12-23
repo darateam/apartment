@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { promises as fs } from 'fs'
 import path from 'path'
+import https from 'https'
 
 interface DongData {
   행정동코드: string
@@ -30,37 +31,21 @@ interface DongDetails {
   시군구: string
   행정동: string
   total_stores: number
-  center: { lon: number; lat: number }
   top_subcategories: Array<{ name: string; count: number; share_pct: number }>
   major_categories: Record<string, number>
   group_breakdown: Record<string, Record<string, number>>
-  buildings_by_id: Array<{
-    building: string | null
-    address: string | null
-    stores: number
-    share_pct: number
-    top_categories: Record<string, number>
-  }>
-  buildings_by_name: Array<{ building: string; stores: number; share_pct: number }>
+  buildings_by_id: Array<{ building: string | null; address: string | null; stores: number; share_pct: number }>
 }
 
 let dongsData: DongData[] | null = null
-let clustersData: ClusterData[] | null = null
+let clustersData: ClusterData[] | null = null  
 let dongDetailsData: Record<string, DongDetails> | null = null
 
 async function loadData() {
   const dataDir = path.join(process.cwd(), 'data')
-  
-  if (!dongsData) {
-    dongsData = JSON.parse(await fs.readFile(path.join(dataDir, 'dongs.json'), 'utf-8'))
-  }
-  if (!clustersData) {
-    clustersData = JSON.parse(await fs.readFile(path.join(dataDir, 'clusters.json'), 'utf-8'))
-  }
-  if (!dongDetailsData) {
-    dongDetailsData = JSON.parse(await fs.readFile(path.join(dataDir, 'dong_details.json'), 'utf-8'))
-  }
-  
+  if (!dongsData) dongsData = JSON.parse(await fs.readFile(path.join(dataDir, 'dongs.json'), 'utf-8'))
+  if (!clustersData) clustersData = JSON.parse(await fs.readFile(path.join(dataDir, 'clusters.json'), 'utf-8'))
+  if (!dongDetailsData) dongDetailsData = JSON.parse(await fs.readFile(path.join(dataDir, 'dong_details.json'), 'utf-8'))
   return { dongs: dongsData!, clusters: clustersData!, details: dongDetailsData! }
 }
 
@@ -75,11 +60,21 @@ function getClusterByName(clusters: ClusterData[], name: string) {
 function getDongSummary(dongs: DongData[], clusters: ClusterData[], dongCode: string) {
   const dong = getDongByCode(dongs, dongCode)
   if (!dong) return { error: 'not found' }
-  
-  const result: Record<string, unknown> = { dong }
+  const result: Record<string, unknown> = {
+    sigungu: dong.시군구,
+    dong_name: dong.행정동,
+    store_count: dong.업소수,
+    main_feature: dong.대표특징,
+    sub_feature: dong.보조특징,
+    family_index: dong.가족지수,
+    living_index: dong.생활지수,
+    single_index: dong['1인지수'],
+    office_index: dong.오피스지수,
+    health_index: dong.건강지수
+  }
   if (dong.대표특징) {
-    const mainCluster = getClusterByName(clusters, dong.대표특징)
-    if (mainCluster) result.main_cluster = mainCluster
+    const c = getClusterByName(clusters, dong.대표특징)
+    if (c) result.main_cluster = { name: c.name, dong_count: c.dong_count, store_sum: c.store_sum }
   }
   return result
 }
@@ -89,9 +84,8 @@ function getDongCategories(details: Record<string, DongDetails>, dongCode: strin
   if (!d) return { error: 'not found' }
   return {
     total_stores: d.total_stores,
-    top_subcategories: d.top_subcategories.slice(0, 15),
-    major_categories: d.major_categories,
-    group_breakdown: d.group_breakdown
+    top_categories: d.top_subcategories.slice(0, 10).map(c => ({ name: c.name, count: c.count, pct: c.share_pct })),
+    major_categories: d.major_categories
   }
 }
 
@@ -100,14 +94,18 @@ function getDongBuildings(details: Record<string, DongDetails>, dongCode: string
   if (!d) return { error: 'not found' }
   return {
     total_stores: d.total_stores,
-    buildings: d.buildings_by_id.slice(0, 8)
+    top_buildings: d.buildings_by_id.slice(0, 5).map(b => ({ 
+      name: b.building || b.address || 'unknown', 
+      stores: b.stores, 
+      pct: b.share_pct 
+    }))
   }
 }
 
 const TOOLS = [
-  { name: "get_dong_summary", description: "Get cluster info for dong", input_schema: { type: "object", properties: { dong_code: { type: "string" } }, required: ["dong_code"] } },
-  { name: "get_dong_categories", description: "Get store categories for dong", input_schema: { type: "object", properties: { dong_code: { type: "string" } }, required: ["dong_code"] } },
-  { name: "get_dong_buildings", description: "Get top buildings for dong", input_schema: { type: "object", properties: { dong_code: { type: "string" } }, required: ["dong_code"] } }
+  { name: "get_dong_summary", description: "Get indices and cluster info", input_schema: { type: "object", properties: { dong_code: { type: "string" } }, required: ["dong_code"] } },
+  { name: "get_dong_categories", description: "Get store categories", input_schema: { type: "object", properties: { dong_code: { type: "string" } }, required: ["dong_code"] } },
+  { name: "get_dong_buildings", description: "Get top buildings", input_schema: { type: "object", properties: { dong_code: { type: "string" } }, required: ["dong_code"] } }
 ]
 
 function callTool(name: string, args: Record<string, unknown>, dongs: DongData[], clusters: ClusterData[], details: Record<string, DongDetails>) {
@@ -120,48 +118,67 @@ function callTool(name: string, args: Record<string, unknown>, dongs: DongData[]
   }
 }
 
+function callClaude(apiKey: string, body: object): Promise<{ content: Array<{ type: string; text?: string; id?: string; name?: string; input?: unknown }>; stop_reason: string }> {
+  return new Promise((resolve, reject) => {
+    const data = JSON.stringify(body)
+    const req = https.request({
+      hostname: 'api.anthropic.com',
+      path: '/v1/messages',
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'Content-Length': Buffer.byteLength(data, 'utf8')
+      }
+    }, res => {
+      let responseData = ''
+      res.on('data', chunk => responseData += chunk)
+      res.on('end', () => {
+        try {
+          const json = JSON.parse(responseData)
+          if (json.error) reject(new Error(json.error.message || 'API error'))
+          else resolve(json)
+        } catch (e) { reject(e) }
+      })
+    })
+    req.on('error', reject)
+    req.write(data, 'utf8')
+    req.end()
+  })
+}
+
 async function runAgent(dongCode: string, dongs: DongData[], clusters: ClusterData[], details: Record<string, DongDetails>, apiKey: string) {
   const MODEL = 'claude-sonnet-4-20250514'
-  const dong = getDongByCode(dongs, dongCode)
   
   const system = `You analyze Seoul dong commercial districts for HY sales strategy.
-Index 1 = Seoul average. Output in Korean:
+Index 1 = Seoul average. Family=families with children, Living=long-term residents, Single=young singles, Office=business district, Health=health-conscious.
+
+Write analysis in Korean with this format:
 **han jul jeongui**: 1-2 sentence summary
-**teukjing-gwa jeonlyagjeog uimi**
-1. **Feature** - Description, jeonlyag Tip, geungeo: data
-(4-6 features, NO jonghab jeonlyag banghyang section)`
+**teukjing-gwa jeonlyak-jeok uimi**
+1. **Title** - Description, Strategy Tip, Evidence: numbers
+(4-6 features, NO summary section)`
 
-  const user = `Analyze dong ${dongCode} (${dong?.시군구 || ''} ${dong?.행정동 || ''}). Call tools then write Korean analysis.`
+  const user = `Analyze dong ${dongCode}. Call get_dong_summary, get_dong_categories, get_dong_buildings, then write Korean analysis.`
 
-  interface Msg { role: string; content: unknown }
-  const messages: Msg[] = [{ role: 'user', content: user }]
+  const messages: Array<{ role: string; content: unknown }> = [{ role: 'user', content: user }]
   let finalText = ''
   
   for (let i = 0; i < 10; i++) {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 4096, system, tools: TOOLS, messages })
-    })
+    const response = await callClaude(apiKey, { model: MODEL, max_tokens: 4096, system, tools: TOOLS, messages })
+    messages.push({ role: 'assistant', content: response.content })
     
-    if (!res.ok) {
-      const err = await res.json()
-      throw new Error(err.error?.message || 'API error')
+    for (const b of response.content) {
+      if (b.type === 'text' && b.text) finalText = b.text
     }
     
-    const data = await res.json()
-    messages.push({ role: 'assistant', content: data.content })
+    if (response.stop_reason !== 'tool_use') break
     
-    for (const b of data.content) {
-      if (b.type === 'text') finalText = b.text
-    }
-    
-    if (data.stop_reason !== 'tool_use') break
-    
-    const results: unknown[] = []
-    for (const b of data.content) {
-      if (b.type === 'tool_use') {
-        const r = callTool(b.name, b.input, dongs, clusters, details)
+    const results: Array<{ type: string; tool_use_id: string; content: string }> = []
+    for (const b of response.content) {
+      if (b.type === 'tool_use' && b.id && b.name) {
+        const r = callTool(b.name, b.input as Record<string, unknown>, dongs, clusters, details)
         results.push({ type: 'tool_result', tool_use_id: b.id, content: JSON.stringify(r) })
       }
     }
@@ -171,7 +188,7 @@ Index 1 = Seoul average. Output in Korean:
   return { text: finalText, model: MODEL }
 }
 
-const cache: Record<string, { text: string; model: string; at: string }> = {}
+const cache: Record<string, { text: string; model: string }> = {}
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.CLAUDE_API_KEY || process.env.ANTHROPIC_API_KEY
@@ -183,12 +200,12 @@ export async function POST(request: NextRequest) {
     if (!dongCode) return NextResponse.json({ error: 'No dong code' }, { status: 400 })
     
     if (!body.forceRefresh && cache[dongCode]) {
-      return NextResponse.json({ explanation: cache[dongCode].text, model: cache[dongCode].model, cached: true })
+      return NextResponse.json({ explanation: cache[dongCode].text, cached: true })
     }
     
     const { dongs, clusters, details } = await loadData()
     const result = await runAgent(dongCode, dongs, clusters, details, apiKey)
-    cache[dongCode] = { text: result.text, model: result.model, at: new Date().toISOString() }
+    cache[dongCode] = result
     
     return NextResponse.json({ explanation: result.text, model: result.model, cached: false })
   } catch (e) {
