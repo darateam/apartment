@@ -960,18 +960,20 @@ export default function MapPage() {
             </div>
 
             <div className="p-3 border-b bg-gray-50">
-              {/* 차트 | 설명 */}
+              {/* 차트 | 한줄설명 */}
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0">
                   <RadarChart dong={selectedDong} size={110} />
                 </div>
-                <ul className="text-[10px] text-gray-700 space-y-0.5 list-disc list-inside flex-1">
-                  <li>가족 지수 : 아이 키우는 집이 많은 동네 (학원·소아과·태권도 등)</li>
-                  <li>생활 지수 : 오래 살며 동네에서 장 보는 주거지 (슈퍼·세탁소·미용실 등)</li>
-                  <li>1인 지수 : 혼자 사는 학생·청년이 많은 동네 (고시원·빨래방·편의점 등)</li>
-                  <li>오피스 지수 : 직장인이 낮에 머무는 업무지구 (컨설팅·광고·디자인 등)</li>
-                  <li>건강 지수 : 운동·건강에 돈 쓰는 동네 (필라테스·헬스장·약국 등)</li>
-                </ul>
+                <div className="flex-1 flex items-center">
+                  {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
+                    <p className="text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
+                  ) : analysisLoading ? (
+                    <p className="text-sm text-gray-400">AI 분석 중...</p>
+                  ) : (
+                    <p className="text-sm text-gray-400">동을 선택하면 AI 분석이 시작됩니다</p>
+                  )}
+                </div>
               </div>
               {/* 지수 현황 */}
               <div className="mt-3 p-2 bg-white rounded border">
@@ -1001,13 +1003,7 @@ export default function MapPage() {
                   })}
                 </div>
               </div>
-              {/* 한줄평 */}
-              {analysisResult && parseAnalysisText(analysisResult).oneLiner ? (
-                <p className="mt-3 text-sm text-gray-700 leading-relaxed">{parseAnalysisText(analysisResult).oneLiner}</p>
-              ) : analysisLoading ? (
-                <p className="mt-3 text-sm text-gray-400">AI 요약 중...</p>
-              ) : null}
-            </div>
+              </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-2">
               {analysisLoading ? (
