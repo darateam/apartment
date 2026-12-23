@@ -82,16 +82,6 @@ function BarChart({ cluster }: { cluster: Cluster }) {
   )
 }
 
-interface KComparison {
-  k: number
-  silhouette: number
-  davies_bouldin: number
-  stability_ari: number
-  min_cluster_size: number
-  weakest_cluster_silhouette: number
-  distinct_pairs: string
-}
-
 interface DongData {
   행정동코드: string
   시군구: string
@@ -109,7 +99,6 @@ interface DongData {
 export default function ClustersPage() {
   const [clusters, setClusters] = useState<Cluster[]>([])
   const [dongs, setDongs] = useState<DongData[]>([])
-  const [kComparison, setKComparison] = useState<KComparison[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCluster, setSelectedCluster] = useState<string | null>(null)
 
@@ -117,14 +106,12 @@ export default function ClustersPage() {
     async function loadData() {
       try {
         await fetch('/api/sample')
-        const [clustersRes, dongsRes, kRes] = await Promise.all([
+        const [clustersRes, dongsRes] = await Promise.all([
           fetch('/api/results/sample/clusters'),
-          fetch('/api/results/sample/dongs'),
-          fetch('/api/results/sample/k_comparison')
+          fetch('/api/results/sample/dongs')
         ])
         setClusters(await clustersRes.json())
         setDongs(await dongsRes.json())
-        try { setKComparison(await kRes.json()) } catch {}
       } catch (err) {
         console.error('데이터 로드 실패:', err)
       } finally {
@@ -464,55 +451,23 @@ export default function ClustersPage() {
           </div>
         </div>
 
-        {/* 4. k 검증 결과 */}
-        {kComparison.length > 0 && (
-          <div className="mb-8">
-            <h3 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-              <span className="w-6 h-6 rounded-full bg-blue-500 text-white text-sm flex items-center justify-center">4</span>
-              왜 5개 군집인가? (k 검증 결과)
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm border-collapse">
-                <thead>
-                  <tr className="bg-gray-100">
-                    <th className="px-3 py-2 text-left font-semibold">k</th>
-                    <th className="px-3 py-2 text-right font-semibold">실루엣 ↑</th>
-                    <th className="px-3 py-2 text-right font-semibold">DB 지수 ↓</th>
-                    <th className="px-3 py-2 text-right font-semibold">안정성(ARI) ↑</th>
-                    <th className="px-3 py-2 text-right font-semibold">최소 군집</th>
-                    <th className="px-3 py-2 text-right font-semibold">약한 군집</th>
-                    <th className="px-3 py-2 text-right font-semibold">구분 쌍</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {kComparison.map(row => (
-                    <tr key={row.k} className={row.k === 5 ? 'bg-blue-50 font-semibold' : 'hover:bg-gray-50'}>
-                      <td className="px-3 py-2 border-t">
-                        k={row.k}
-                        {row.k === 5 && <span className="ml-2 text-xs bg-blue-500 text-white px-2 py-0.5 rounded">선택</span>}
-                      </td>
-                      <td className="px-3 py-2 border-t text-right">{row.silhouette.toFixed(3)}</td>
-                      <td className="px-3 py-2 border-t text-right">{row.davies_bouldin.toFixed(3)}</td>
-                      <td className="px-3 py-2 border-t text-right">{row.stability_ari.toFixed(3)}</td>
-                      <td className="px-3 py-2 border-t text-right">{row.min_cluster_size}개</td>
-                      <td className="px-3 py-2 border-t text-right">{row.weakest_cluster_silhouette.toFixed(3)}</td>
-                      <td className="px-3 py-2 border-t text-right">{row.distinct_pairs}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        </div>
+
+      {/* 군집 개요 */}
+      <div className="bg-white rounded-lg shadow p-6 mt-8">
+        <h2 className="text-2xl font-bold text-gray-900 mb-6">군집 개요</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+          {clusters.map(cluster => (
+            <div key={cluster.name} className="p-4 rounded-lg border-2" style={{ borderColor: CLUSTER_COLORS[cluster.name] }}>
+              <h3 className="font-bold text-lg mb-2" style={{ color: CLUSTER_COLORS[cluster.name] }}>{cluster.name}</h3>
+              <p className="text-sm text-gray-600 mb-3">{CLUSTER_DESCRIPTIONS[cluster.name]}</p>
+              <div className="text-xs text-gray-500 space-y-1">
+                <p><strong>{cluster.dong_count}</strong>개 동</p>
+                <p><strong>{cluster.store_sum.toLocaleString()}</strong>개 업소</p>
+              </div>
             </div>
-            <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
-              <h4 className="font-semibold text-blue-800 mb-2">💡 k=5 선택 이유</h4>
-              <ul className="text-sm text-blue-700 space-y-1">
-                <li>• <strong>DB 지수 최저 (1.323)</strong>: 군집 간 분리가 가장 명확</li>
-                <li>• <strong>실루엣 점수 양호 (0.214)</strong>: k=3 다음으로 높은 응집도</li>
-                <li>• <strong>적절한 세분화</strong>: k=3은 너무 단순, k=6~7은 과도한 분할</li>
-                <li>• <strong>해석 가능성</strong>: 가족/오피스/혼합/생활/1인·청년으로 명확 구분</li>
-              </ul>
-            </div>
-          </div>
-        )}
+          ))}
+        </div>
       </div>
 
       {/* 전체 데이터 표 */}
