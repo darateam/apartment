@@ -83,11 +83,11 @@ interface AnalysisSection {
 
 function IndexBarChart({ dong }: { dong: Dong }) {
   const items = [
-    { label: '가족 지수', value: dong.가족지수 || 0 },
-    { label: '생활 지수', value: dong.생활지수 || 0 },
-    { label: '1인 지수', value: dong['1인지수'] || 0 },
-    { label: '오피스 지수', value: dong.오피스지수 || 0 },
-    { label: '건강 지수', value: dong.건강지수 || 0 }
+    { label: '가족', value: dong.가족지수 || 0 },
+    { label: '생활', value: dong.생활지수 || 0 },
+    { label: '1인', value: dong['1인지수'] || 0 },
+    { label: '오피스', value: dong.오피스지수 || 0 },
+    { label: '건강', value: dong.건강지수 || 0 }
   ]
   const maxValue = 2.5
   
