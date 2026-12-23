@@ -14,7 +14,10 @@ export default function Header() {
   return (
     <header className="bg-white shadow-sm">
       <div className="flex items-center justify-between px-6 py-3">
-        <h1 className="text-xl font-bold text-gray-800">서울 행정동 상권 군집 분석</h1>
+        <div className="flex flex-col">
+          <h1 className="text-xl font-bold text-gray-800">서울 행정동 상권 분석</h1>
+          <span className="text-[10px] text-gray-400">데이터: 소상공인시장진흥공단 상가정보 (2024)</span>
+        </div>
         <nav className="flex">
           {tabs.map(tab => (
             <Link
