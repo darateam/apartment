@@ -161,7 +161,10 @@ Index interpretation: 1 = Seoul average. 1.5 = 50% above average. 0.5 = 50% belo
 - Office index: business districts where workers stay during daytime (consulting, advertising, design offices)
 - Health index: health-conscious areas (pilates, gyms, pharmacies)
 
-IMPORTANT: When citing building names, store names, or data, copy them EXACTLY as provided in the tool results. Do not modify, abbreviate, or guess at names.
+IMPORTANT: 
+- When citing building names, store names, or data, copy them EXACTLY as provided in the tool results. Do not modify, abbreviate, or guess at names.
+- Do NOT use any emojis or special Unicode characters in the output. Use only standard Korean text and punctuation.
+- For feature titles, use plain text only (e.g., "오피스·1인 가구보다 주거와 자영업 중심" not "오피스·1인 가구보🏠 주거와 자영업 중심")
 
 Write analysis in Korean with EXACTLY this format:
 
