@@ -198,8 +198,8 @@ function parseAnalysisText(text: string): { oneLiner: string, sections: { title:
       if (currentSection) currentSection.feature = cleaned.replace(/^[•\-]\s*설명\s*[:：]\s*/i, '')
     } else if (cleaned.match(/^[•\-]\s*(전략\s*Tip|전략팁|그래서)\s*[:：]/i) || cleaned.match(/^💡/)) {
       if (currentSection) currentSection.strategy = cleaned.replace(/^[•\-]\s*(전략\s*Tip|전략팁|그래서)\s*[:：]\s*/i, '').replace(/^💡\s*전략\s*Tip\s*[:：]?\s*/i, '')
-    } else if (cleaned.match(/^[•\-]\s*근거\s*[:：]/i)) {
-      if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*근거\s*[:：]\s*/i, '')
+    } else if (cleaned.match(/^[•\-]\s*(근거|상권데이터)\s*[:：]/i)) {
+      if (currentSection) currentSection.evidence = cleaned.replace(/^[•\-]\s*(근거|상권데이터)\s*[:：]\s*/i, '')
     } else if (currentSection && !currentSection.feature && cleaned.length > 10 && !cleaned.match(/^[•\-💡]/) && cleaned !== oneLiner) {
       currentSection.feature = (currentSection.feature || '') + ' ' + cleaned
       currentSection.feature = currentSection.feature.trim()
@@ -810,27 +810,27 @@ export default function MapPage() {
           {/* 왼쪽: 지도 + 표 (데스크톱) / 지도만 (모바일) */}
           <div className="w-full lg:w-[55%] flex flex-col space-y-2 order-1">
             <div className="bg-white rounded-lg shadow p-1.5 relative">
-              <div className="flex flex-wrap gap-1.5 items-center mb-2">
-                <span className="text-sm text-gray-500">필터:</span>
-                <button onClick={() => setSelectedCluster('')} className={`px-2 py-0.5 rounded-full text-sm ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
+              <div className="flex flex-wrap gap-1 lg:gap-1.5 items-center mb-2">
+                <span className="text-xs lg:text-sm text-gray-500">필터:</span>
+                <button onClick={() => setSelectedCluster('')} className={`px-1.5 lg:px-2 py-0.5 rounded-full text-xs lg:text-sm ${!selectedCluster ? 'bg-gray-800 text-white' : 'bg-gray-100'}`}>전체</button>
                 {clusterNames.map(cluster => (
-                  <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-2 py-0.5 rounded-full text-sm text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
+                  <button key={cluster} onClick={() => setSelectedCluster(cluster)} className="px-1.5 lg:px-2 py-0.5 rounded-full text-xs lg:text-sm text-white" style={{ backgroundColor: selectedCluster === cluster ? CLUSTER_COLORS[cluster] : `${CLUSTER_COLORS[cluster]}80` }}>{cluster}</button>
                 ))}
               </div>
-              <div className="flex items-center gap-2 relative">
-                <span className="text-sm text-gray-500 shrink-0">🏠 주소/아파트:</span>
+              <div className="flex items-center gap-1 lg:gap-2 relative">
+                <span className="text-xs lg:text-sm text-gray-500 shrink-0">🏠</span>
                 <div className="flex-1 flex gap-1 relative">
                   <input
                     type="text"
-                    placeholder="주소 또는 아파트명 입력 (예: 헬리오시티, 강남대로 584)"
+                    placeholder="주소/아파트명 검색"
                     value={apartmentSearch}
                     onChange={e => { setApartmentSearch(e.target.value); handleApartmentSearch(e.target.value) }}
                     onKeyPress={handleApartmentKeyPress}
-                    className="flex-1 px-2 py-1 text-sm border rounded"
+                    className="flex-1 px-2 py-1 text-xs lg:text-sm border rounded"
                   />
                   <button
                     onClick={() => handleApartmentSearch(apartmentSearch, true)}
-                    className="px-3 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700"
+                    className="px-2 lg:px-3 py-1 bg-blue-600 text-white text-xs lg:text-sm rounded hover:bg-blue-700"
                   >
                     검색
                   </button>

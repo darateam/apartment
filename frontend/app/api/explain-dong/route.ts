@@ -170,12 +170,12 @@ Write analysis in Korean with EXACTLY this format:
 1. **(Feature title - describe the neighborhood characteristic in one phrase)**
    - 설명: (Write 2-3 detailed sentences explaining this characteristic. Describe what the neighborhood looks like, what kind of people live/work there, what their daily life is like, and why this matters.)
    - 전략 Tip: (Write specific, actionable advice for HY FM. What products to recommend? When to visit? How to approach customers? What messaging to use?)
-   - 근거: 상권데이터 : (Cite specific numbers from the data - indices, store counts, percentages)
+   - 상권데이터: (Cite specific numbers from the data - indices, store counts, percentages)
 
 2. **(Next feature title)**
    - 설명: (2-3 detailed sentences)
    - 전략 Tip: (specific actionable advice)
-   - 근거: 상권데이터 : (specific numbers)
+   - 상권데이터: (specific numbers)
 
 (Write 4-6 features total. Each feature should have substantial 설명 content. Do NOT add any summary section at the end.)`
 
