@@ -280,7 +280,7 @@ export default function MarketsPage() {
           {/* 왼쪽: 지도 + 표 */}
           <div className="w-full lg:w-[55%] flex flex-col space-y-2 order-1">
             <div className="bg-white rounded-lg shadow p-1.5">
-              <div className="flex flex-wrap gap-1 lg:gap-1.5 items-center mb-2">
+              <div className="flex flex-wrap gap-1 lg:gap-1.5 items-center mb-1">
                 <span className="text-xs lg:text-sm text-gray-500">지역:</span>
                 <select 
                   value={selectedRegion} 
@@ -299,7 +299,9 @@ export default function MarketsPage() {
                   <option value="">전체</option>
                   {marketTypes.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
-                <span className="text-xs lg:text-sm text-gray-500 ml-2">규모:</span>
+              </div>
+              <div className="flex flex-wrap gap-1 lg:gap-1.5 items-center mb-2">
+                <span className="text-xs lg:text-sm text-gray-500">규모:</span>
                 <button 
                   onClick={() => setSelectedSize('')}
                   className={`px-2 py-0.5 rounded-full text-xs lg:text-sm ${!selectedSize ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'}`}
