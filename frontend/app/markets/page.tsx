@@ -348,9 +348,9 @@ export default function MarketsPage() {
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">시장명</th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500">규모</th>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">유형</th>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">동</th>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">규모</th>
                       <th className="px-2 py-1 text-right font-medium text-gray-500">점포</th>
                     </tr>
                   </thead>
@@ -363,25 +363,25 @@ export default function MarketsPage() {
                           className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
                           onClick={() => handleMarketClick(market)}
                         >
-                          <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
-                          <td className="px-2 py-1">
-                            <span 
-                              className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
-                              style={{ backgroundColor: MARKET_TYPE_COLORS[market.mrktType] || '#6B7280' }}
-                            >
-                              {market.mrktType}
-                            </span>
-                          </td>
-                          <td className="px-2 py-1 text-gray-500">{getDong(market.rdnmadr)}</td>
-                          <td className="px-2 py-1">
-                            <span 
-                              className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
-                              style={{ backgroundColor: MARKET_SIZE_COLORS[size] || '#6B7280' }}
-                            >
-                              {size}
-                            </span>
-                          </td>
-                          <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
+                        <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
+                        <td className="px-2 py-1">
+                          <span 
+                            className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
+                            style={{ backgroundColor: MARKET_SIZE_COLORS[size] || '#6B7280' }}
+                          >
+                            {size}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1">
+                          <span 
+                            className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
+                            style={{ backgroundColor: MARKET_TYPE_COLORS[market.mrktType] || '#6B7280' }}
+                          >
+                            {market.mrktType}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1 text-gray-500">{getDong(market.rdnmadr)}</td>
+                        <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
                         </tr>
                       )
                     })}
