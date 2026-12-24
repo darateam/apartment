@@ -39,6 +39,24 @@ interface DongDetails {
   total_stores: number
   top_subcategories: Array<{ name: string; count: number; share_pct: number }>
   major_categories: Record<string, number>
+  group_breakdown?: Record<string, Record<string, number>>
+  buildings_by_id?: Array<{ building: string | null; address: string | null; stores: number; share_pct: number }>
+}
+
+function getMarketSizeLabel(storNumber: string): string {
+  const num = parseInt(storNumber) || 0
+  if (num < 50) return '소형 (50개 미만)'
+  if (num < 100) return '중형 (50-100개)'
+  if (num < 200) return '대형 (100-200개)'
+  return '초대형 (200개 이상)'
+}
+
+function interpretIndex(value: number): string {
+  if (value >= 1.5) return '매우 높음'
+  if (value >= 1.2) return '높음'
+  if (value >= 0.8) return '보통'
+  if (value >= 0.5) return '낮음'
+  return '매우 낮음'
 }
 
 let dongsData: DongData[] | null = null
@@ -120,6 +138,7 @@ function callClaude(apiKey: string, body: object): Promise<{ content: Array<{ ty
 }
 
 const cache: Record<string, string> = {}
+const CACHE_VERSION = 'v2'
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.CLAUDE_API_KEY || process.env.ANTHROPIC_API_KEY
@@ -130,7 +149,7 @@ export async function POST(request: NextRequest) {
     const market: Market = body.market
     if (!market?.mrktNm) return NextResponse.json({ error: '시장 정보가 없습니다' }, { status: 400 })
 
-    const cacheKey = market.mrktNm
+    const cacheKey = `${CACHE_VERSION}_${market.mrktNm}`
     if (cache[cacheKey]) {
       return NextResponse.json({ explanation: cache[cacheKey], cached: true })
     }
@@ -145,73 +164,93 @@ export async function POST(request: NextRequest) {
     const system = `You analyze traditional markets in Korea for HY (Korean Yakult) FM sales strategy.
 HY sells fermented milk and health drinks via subscription. FM (Fresh Manager) delivers door-to-door.
 
-Traditional markets are excellent locations for FM because:
-- High foot traffic of local residents
-- Regular customers who visit frequently
-- Opportunity to build personal relationships
-- Older demographics who prefer health products
+CRITICAL ANALYSIS GUIDELINES:
+1. Each market is UNIQUE - analyze the SPECIFIC data provided, don't give generic advice
+2. Focus on the DISTINCTIVE characteristics shown in the numbers
+3. Compare market size vs surrounding area stores to understand market's role
+4. Use the INDEX VALUES to determine what type of customers live nearby
+5. The surrounding area's business mix tells you about customer demographics
 
-Index interpretation (상권 지수): 1 = Seoul average. Above 1.5 = very high. Below 0.5 = very low.
-- Family index (가족지수): families with children (academies, pediatrics)
-- Living index (생활지수): long-term residential (supermarkets, laundry, hair salons)
-- Single index (1인지수): young singles (goshiwon, laundromats, convenience stores)
-- Office index (오피스지수): business districts (consulting, advertising)
-- Health index (건강지수): health-conscious (pilates, gyms, pharmacies)
+INDEX INTERPRETATION (1.0 = Seoul average):
+- 가족지수 1.5+ = Many families with children → target parents, offer family packs
+- 가족지수 0.5- = Few families → focus on other segments
+- 생활지수 1.5+ = Long-term residents who shop locally → build relationships, regular visits
+- 1인지수 1.5+ = Many singles/young people → smaller portions, convenience focus
+- 오피스지수 1.5+ = Office workers nearby → lunch hours, quick purchases
+- 건강지수 1.5+ = Health-conscious area → emphasize health benefits
+
+MARKET SIZE CONTEXT:
+- 소형 (<50 stores): intimate, personal relationships possible
+- 중형 (50-100): balanced, good mix of regular and new customers  
+- 대형 (100-200): busy, need efficient approach
+- 초대형 (200+): high volume, focus on high-traffic spots
 
 IMPORTANT: 
-- Do NOT use any emojis or special Unicode characters in the output. Use only standard Korean text and punctuation.
-- Write concise, actionable insights.
-- Combine market data AND surrounding commercial area data for comprehensive analysis.
+- Do NOT use any emojis or special Unicode characters
+- Be SPECIFIC - cite actual numbers from the data
+- Each insight must be DIFFERENT and based on THIS market's unique data
 
-Write analysis in Korean with EXACTLY this format:
+Write in Korean with EXACTLY this format:
 
-**한 줄 정의**: (1-2 sentence summary combining market characteristics and surrounding area)
+**한 줄 정의**: (Unique 1-2 sentence summary specific to THIS market based on its data)
 
 **특징과 전략**
 
-1. **(Feature title - plain text only)**
-   - 설명: (2-3 sentences explaining this characteristic, referencing both market and area data)
-   - 전략 Tip: (Specific advice for HY FM)
-   - 상권데이터: (Cite specific numbers from market AND area data)
+1. **(Specific feature based on the data)**
+   - 설명: (2-3 sentences using SPECIFIC numbers from this market)
+   - 전략 Tip: (CONCRETE advice tied to the data - when, where, what, how)
+   - 상권데이터: (Quote the exact numbers that support this insight)
 
-2. **(Next feature)**
-   - 설명: (explanation)
-   - 전략 Tip: (strategy)
-   - 상권데이터: (data)
+(Write 4-5 DIFFERENT features, each based on DIFFERENT aspects of the data provided)`
 
-(Write 4-5 features total combining market info and surrounding commercial area analysis)`
-
+    const marketSize = getMarketSizeLabel(market.storNumber)
+    const marketStores = parseInt(market.storNumber) || 0
+    
     let marketInfo = `
-=== 시장 정보 ===
+=== 시장 기본 정보 ===
 시장명: ${market.mrktNm}
+시장규모: ${marketSize} - 점포 ${market.storNumber || '정보없음'}개
 시장유형: ${market.mrktType}
 주소: ${market.rdnmadr}
 개설주기: ${market.mrktEstblCycle || '정보없음'}
-점포수: ${market.storNumber || '정보없음'}개
 취급품목: ${market.trtmntPrdlst || '정보없음'}
 개설연도: ${market.estblYear || '정보없음'}년
-주차장: ${market.prkplceYn === 'Y' ? '있음' : '없음'}
-화장실: ${market.pblicToiletYn === 'Y' ? '있음' : '없음'}
+편의시설: 주차장 ${market.prkplceYn === 'Y' ? 'O' : 'X'}, 화장실 ${market.pblicToiletYn === 'Y' ? 'O' : 'X'}
 `
 
     if (dong) {
+      const dongStores = dong.업소수 || 0
+      const marketShareOfDong = dongStores > 0 ? ((marketStores / dongStores) * 100).toFixed(1) : '0'
+      
       marketInfo += `
-=== 주변 상권 데이터 (${dong.시군구} ${dong.행정동}) ===
-상권특징: ${dong.대표특징}
-총 업소수: ${dong.업소수}개
-가족지수: ${dong.가족지수?.toFixed(2) || '-'} (1=서울평균)
-생활지수: ${dong.생활지수?.toFixed(2) || '-'}
-1인가구지수: ${dong['1인지수']?.toFixed(2) || '-'}
-오피스지수: ${dong.오피스지수?.toFixed(2) || '-'}
-건강지수: ${dong.건강지수?.toFixed(2) || '-'}
+=== 주변 상권 분석 (${dong.시군구} ${dong.행정동}) ===
+상권 유형: ${dong.대표특징}
+동 전체 업소수: ${dong.업소수}개
+시장이 동 전체의 ${marketShareOfDong}% 차지
+
+[주민 특성 지수] (1.0 = 서울 평균)
+- 가족지수: ${dong.가족지수?.toFixed(2) || '-'} (${interpretIndex(dong.가족지수)}) → ${dong.가족지수 >= 1.2 ? '아이 있는 가정 많음, 부모 타겟' : dong.가족지수 <= 0.8 ? '가족 고객 적음' : '가족 고객 보통'}
+- 생활지수: ${dong.생활지수?.toFixed(2) || '-'} (${interpretIndex(dong.생활지수)}) → ${dong.생활지수 >= 1.2 ? '오래 거주한 주민 많음, 관계 형성 중요' : dong.생활지수 <= 0.8 ? '유동 인구 위주' : '거주민과 유동인구 혼합'}
+- 1인가구지수: ${dong['1인지수']?.toFixed(2) || '-'} (${interpretIndex(dong['1인지수'])}) → ${dong['1인지수'] >= 1.2 ? '1인가구/청년 많음, 소포장 추천' : dong['1인지수'] <= 0.8 ? '1인가구 적음' : '1인가구 보통'}
+- 오피스지수: ${dong.오피스지수?.toFixed(2) || '-'} (${interpretIndex(dong.오피스지수)}) → ${dong.오피스지수 >= 1.2 ? '직장인 많음, 점심시간 공략' : dong.오피스지수 <= 0.8 ? '주거지역 위주' : '주거+업무 혼합'}
+- 건강지수: ${dong.건강지수?.toFixed(2) || '-'} (${interpretIndex(dong.건강지수)}) → ${dong.건강지수 >= 1.2 ? '건강 관심 높음, 기능성 제품 강조' : dong.건강지수 <= 0.8 ? '건강 관심 낮음' : '건강 관심 보통'}
 `
     }
 
     if (dongDetail) {
-      const topCategories = dongDetail.top_subcategories?.slice(0, 5) || []
+      const topCategories = dongDetail.top_subcategories?.slice(0, 8) || []
       if (topCategories.length > 0) {
         marketInfo += `
-주요 업종: ${topCategories.map(c => `${c.name}(${c.share_pct}%)`).join(', ')}
+[주변 주요 업종 분포]
+${topCategories.map((c, i) => `${i+1}. ${c.name}: ${c.count}개 (${c.share_pct}%)`).join('\n')}
+`
+      }
+      
+      const topBuildings = dongDetail.buildings_by_id?.slice(0, 3) || []
+      if (topBuildings.length > 0 && topBuildings[0]?.building) {
+        marketInfo += `
+[주요 건물/집객시설]
+${topBuildings.filter(b => b.building).map(b => `- ${b.building}: ${b.stores}개 업소 (${b.share_pct}%)`).join('\n')}
 `
       }
     }
