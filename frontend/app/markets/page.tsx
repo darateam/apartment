@@ -50,6 +50,32 @@ const MARKET_TYPE_COLORS: Record<string, string> = {
   '3일장': '#EC4899',
 }
 
+const MARKET_SIZE_COLORS: Record<string, string> = {
+  '소형': '#9CA3AF',
+  '중형': '#3B82F6',
+  '대형': '#8B5CF6',
+  '초대형': '#EF4444',
+}
+
+function getDong(address: string): string {
+  if (!address) return '-'
+  const parts = address.split(' ')
+  for (let i = 2; i < parts.length; i++) {
+    if (parts[i].endsWith('동') || parts[i].endsWith('읍') || parts[i].endsWith('면')) {
+      return parts[i]
+    }
+  }
+  return parts[2] || '-'
+}
+
+function getMarketSize(storNumber: string): string {
+  const num = parseInt(storNumber) || 0
+  if (num < 50) return '소형'
+  if (num < 100) return '중형'
+  if (num < 200) return '대형'
+  return '초대형'
+}
+
 function FlyToHandlerInner({ center }: { center: [number, number] | null }) {
   const { useMap } = require('react-leaflet')
   const map = useMap()
@@ -121,6 +147,7 @@ export default function MarketsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedRegion, setSelectedRegion] = useState<string>('')
   const [selectedType, setSelectedType] = useState<string>('')
+  const [selectedSize, setSelectedSize] = useState<string>('')
   const [flyToCenter, setFlyToCenter] = useState<[number, number] | null>(null)
   const [markerIcon, setMarkerIcon] = useState<L.Icon | null>(null)
   const [analysisResult, setAnalysisResult] = useState<string>('')
@@ -181,9 +208,10 @@ export default function MarketsPage() {
         m.rdnmadr?.includes(searchTerm)
       const matchesRegion = !selectedRegion || m.rdnmadr?.startsWith(selectedRegion)
       const matchesType = !selectedType || m.mrktType === selectedType
-      return matchesSearch && matchesRegion && matchesType
+      const matchesSize = !selectedSize || getMarketSize(m.storNumber) === selectedSize
+      return matchesSearch && matchesRegion && matchesType && matchesSize
     })
-  }, [markets, searchTerm, selectedRegion, selectedType])
+  }, [markets, searchTerm, selectedRegion, selectedType, selectedSize])
 
   const handleMarketClick = async (market: Market) => {
     setSelectedMarket(market)
@@ -251,6 +279,18 @@ export default function MarketsPage() {
                   <option value="">전체</option>
                   {marketTypes.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
+                <span className="text-xs lg:text-sm text-gray-500 ml-2">규모:</span>
+                <select 
+                  value={selectedSize} 
+                  onChange={e => setSelectedSize(e.target.value)}
+                  className="px-2 py-0.5 text-xs lg:text-sm border rounded"
+                >
+                  <option value="">전체</option>
+                  <option value="소형">소형 (50미만)</option>
+                  <option value="중형">중형 (50-100)</option>
+                  <option value="대형">대형 (100-200)</option>
+                  <option value="초대형">초대형 (200+)</option>
+                </select>
               </div>
               <div className="flex items-center gap-1 lg:gap-2">
                 <span className="text-xs lg:text-sm text-gray-500">🏪</span>
@@ -304,30 +344,42 @@ export default function MarketsPage() {
                     <tr>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">시장명</th>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">유형</th>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">주소</th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500">동</th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500">규모</th>
                       <th className="px-2 py-1 text-right font-medium text-gray-500">점포</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
-                    {filteredMarkets.slice(0, 100).map((market, idx) => (
-                      <tr 
-                        key={`${market.mrktNm}-${idx}`}
-                        className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
-                        onClick={() => handleMarketClick(market)}
-                      >
-                        <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
-                        <td className="px-2 py-1">
-                          <span 
-                            className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
-                            style={{ backgroundColor: MARKET_TYPE_COLORS[market.mrktType] || '#6B7280' }}
-                          >
-                            {market.mrktType}
-                          </span>
-                        </td>
-                        <td className="px-2 py-1 text-gray-500 truncate max-w-[200px]">{market.rdnmadr}</td>
-                        <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
-                      </tr>
-                    ))}
+                    {filteredMarkets.slice(0, 100).map((market, idx) => {
+                      const size = getMarketSize(market.storNumber)
+                      return (
+                        <tr 
+                          key={`${market.mrktNm}-${idx}`}
+                          className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
+                          onClick={() => handleMarketClick(market)}
+                        >
+                          <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
+                          <td className="px-2 py-1">
+                            <span 
+                              className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
+                              style={{ backgroundColor: MARKET_TYPE_COLORS[market.mrktType] || '#6B7280' }}
+                            >
+                              {market.mrktType}
+                            </span>
+                          </td>
+                          <td className="px-2 py-1 text-gray-500">{getDong(market.rdnmadr)}</td>
+                          <td className="px-2 py-1">
+                            <span 
+                              className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
+                              style={{ backgroundColor: MARKET_SIZE_COLORS[size] || '#6B7280' }}
+                            >
+                              {size}
+                            </span>
+                          </td>
+                          <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
+                        </tr>
+                      )
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -449,29 +501,32 @@ export default function MarketsPage() {
                 <thead className="bg-gray-50 sticky top-0">
                   <tr>
                     <th className="px-2 py-1 text-left font-medium text-gray-500">시장명</th>
-                    <th className="px-2 py-1 text-left font-medium text-gray-500">유형</th>
+                    <th className="px-2 py-1 text-left font-medium text-gray-500">규모</th>
                     <th className="px-2 py-1 text-right font-medium text-gray-500">점포</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {filteredMarkets.slice(0, 50).map((market, idx) => (
-                    <tr 
-                      key={`mobile-${market.mrktNm}-${idx}`}
-                      className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
-                      onClick={() => handleMarketClick(market)}
-                    >
-                      <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
-                      <td className="px-2 py-1">
-                        <span 
-                          className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
-                          style={{ backgroundColor: MARKET_TYPE_COLORS[market.mrktType] || '#6B7280' }}
-                        >
-                          {market.mrktType}
-                        </span>
-                      </td>
-                      <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
-                    </tr>
-                  ))}
+                  {filteredMarkets.slice(0, 50).map((market, idx) => {
+                    const size = getMarketSize(market.storNumber)
+                    return (
+                      <tr 
+                        key={`mobile-${market.mrktNm}-${idx}`}
+                        className={`hover:bg-gray-50 cursor-pointer ${selectedMarket?.mrktNm === market.mrktNm ? 'bg-green-50' : ''}`}
+                        onClick={() => handleMarketClick(market)}
+                      >
+                        <td className="px-2 py-1 font-medium">{market.mrktNm}</td>
+                        <td className="px-2 py-1">
+                          <span 
+                            className="px-1.5 py-0.5 text-[10px] rounded-full text-white"
+                            style={{ backgroundColor: MARKET_SIZE_COLORS[size] || '#6B7280' }}
+                          >
+                            {size}
+                          </span>
+                        </td>
+                        <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
