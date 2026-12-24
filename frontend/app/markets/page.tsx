@@ -159,6 +159,7 @@ export default function MarketsPage() {
   const [selectedSize, setSelectedSize] = useState<string>('')
   const [flyToCenter, setFlyToCenter] = useState<[number, number] | null>(null)
   const [markerIcon, setMarkerIcon] = useState<L.Icon | null>(null)
+  const [selectedMarkerIcon, setSelectedMarkerIcon] = useState<L.Icon | null>(null)
   const [analysisResult, setAnalysisResult] = useState<string>('')
   const [analysisLoading, setAnalysisLoading] = useState(false)
 
@@ -177,6 +178,16 @@ export default function MarketsPage() {
         shadowSize: [41, 41]
       })
       setMarkerIcon(icon)
+      
+      const selectedIcon = new L.Icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+      })
+      setSelectedMarkerIcon(selectedIcon)
     }
 
     async function loadData() {
@@ -323,16 +334,17 @@ export default function MarketsPage() {
               <MapContainer center={[36.5, 127.5]} zoom={7} style={{ height: '100%', width: '100%' }}>
                 <TileLayer attribution='&copy; OpenStreetMap' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <FlyToHandler center={flyToCenter} />
-                {markerIcon && filteredMarkets.slice(0, 500).map((market, idx) => {
+                {markerIcon && selectedMarkerIcon && filteredMarkets.slice(0, 500).map((market, idx) => {
                   if (!market.latitude || !market.longitude) return null
                   const lat = parseFloat(market.latitude)
                   const lng = parseFloat(market.longitude)
                   if (isNaN(lat) || isNaN(lng)) return null
+                  const isSelected = selectedMarket?.mrktNm === market.mrktNm
                   return (
                     <Marker 
                       key={`${market.mrktNm}-${idx}`}
                       position={[lat, lng]}
-                      icon={markerIcon}
+                      icon={isSelected ? selectedMarkerIcon : markerIcon}
                       eventHandlers={{
                         click: () => handleMarketClick(market)
                       }}
