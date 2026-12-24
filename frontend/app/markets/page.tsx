@@ -57,15 +57,24 @@ const MARKET_SIZE_COLORS: Record<string, string> = {
   '초대형': '#EF4444',
 }
 
+function getSido(address: string): string {
+  if (!address) return '-'
+  const parts = address.split(' ')
+  if (parts[0]) {
+    return parts[0].replace('특별시', '').replace('광역시', '').replace('특별자치시', '').replace('특별자치도', '')
+  }
+  return '-'
+}
+
 function getDong(address: string): string {
   if (!address) return '-'
   const parts = address.split(' ')
   for (let i = 2; i < parts.length; i++) {
-    if (parts[i].endsWith('동') || parts[i].endsWith('읍') || parts[i].endsWith('면')) {
+    if (parts[i].endsWith('동') || parts[i].endsWith('읍') || parts[i].endsWith('면') || parts[i].endsWith('리')) {
       return parts[i]
     }
   }
-  return parts[2] || '-'
+  return '-'
 }
 
 function getMarketSize(storNumber: string): string {
@@ -350,6 +359,7 @@ export default function MarketsPage() {
                       <th className="px-2 py-1 text-left font-medium text-gray-500">시장명</th>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">규모</th>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">유형</th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500">시도</th>
                       <th className="px-2 py-1 text-left font-medium text-gray-500">동</th>
                       <th className="px-2 py-1 text-right font-medium text-gray-500">점포</th>
                     </tr>
@@ -380,6 +390,7 @@ export default function MarketsPage() {
                             {market.mrktType}
                           </span>
                         </td>
+                        <td className="px-2 py-1 text-gray-500">{getSido(market.rdnmadr)}</td>
                         <td className="px-2 py-1 text-gray-500">{getDong(market.rdnmadr)}</td>
                         <td className="px-2 py-1 text-right">{market.storNumber || '-'}</td>
                         </tr>
