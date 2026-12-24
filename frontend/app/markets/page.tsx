@@ -280,17 +280,22 @@ export default function MarketsPage() {
                   {marketTypes.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
                 <span className="text-xs lg:text-sm text-gray-500 ml-2">규모:</span>
-                <select 
-                  value={selectedSize} 
-                  onChange={e => setSelectedSize(e.target.value)}
-                  className="px-2 py-0.5 text-xs lg:text-sm border rounded"
+                <button 
+                  onClick={() => setSelectedSize('')}
+                  className={`px-2 py-0.5 rounded-full text-xs lg:text-sm ${!selectedSize ? 'bg-gray-800 text-white' : 'bg-gray-100 text-gray-600'}`}
                 >
-                  <option value="">전체</option>
-                  <option value="소형">소형 (50미만)</option>
-                  <option value="중형">중형 (50-100)</option>
-                  <option value="대형">대형 (100-200)</option>
-                  <option value="초대형">초대형 (200+)</option>
-                </select>
+                  전체
+                </button>
+                {['소형', '중형', '대형', '초대형'].map(size => (
+                  <button 
+                    key={size}
+                    onClick={() => setSelectedSize(selectedSize === size ? '' : size)}
+                    className="px-2 py-0.5 rounded-full text-xs lg:text-sm text-white"
+                    style={{ backgroundColor: selectedSize === size ? MARKET_SIZE_COLORS[size] : `${MARKET_SIZE_COLORS[size]}80` }}
+                  >
+                    {size}
+                  </button>
+                ))}
               </div>
               <div className="flex items-center gap-1 lg:gap-2">
                 <span className="text-xs lg:text-sm text-gray-500">🏪</span>
