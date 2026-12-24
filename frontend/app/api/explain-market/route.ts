@@ -138,7 +138,7 @@ function callClaude(apiKey: string, body: object): Promise<{ content: Array<{ ty
 }
 
 const cache: Record<string, string> = {}
-const CACHE_VERSION = 'v2'
+const CACHE_VERSION = 'v3'
 
 export async function POST(request: NextRequest) {
   const apiKey = process.env.CLAUDE_API_KEY || process.env.ANTHROPIC_API_KEY
@@ -170,6 +170,23 @@ CRITICAL ANALYSIS GUIDELINES:
 3. Compare market size vs surrounding area stores to understand market's role
 4. Use the INDEX VALUES to determine what type of customers live nearby
 5. The surrounding area's business mix tells you about customer demographics
+6. MUST reference specific nearby businesses, buildings, and business categories
+
+ANALYSIS APPROACH:
+- Look at the TOP BUSINESSES in the area - what do they tell you about customers?
+  - Many cafes/restaurants = daytime foot traffic, lunch crowd
+  - Many academies = parents picking up kids, after-school hours
+  - Many offices/consulting = white collar workers, busy schedules
+  - Many supermarkets/laundry = residential, daily shoppers
+  - Many convenience stores = young singles, quick purchases
+- Look at the MAJOR BUILDINGS - where do people gather?
+  - Apartment complexes = families, subscription potential
+  - Office buildings = lunch hour sales
+  - Schools/academies = parent traffic at specific times
+- Look at the GROUP BREAKDOWN - which customer type dominates?
+  - High family group count = target mothers with kids
+  - High office group count = target office workers
+  - High health group count = emphasize health benefits
 
 INDEX INTERPRETATION (1.0 = Seoul average):
 - 가족지수 1.5+ = Many families with children → target parents, offer family packs
@@ -187,21 +204,42 @@ MARKET SIZE CONTEXT:
 
 IMPORTANT: 
 - Do NOT use any emojis or special Unicode characters
-- Be SPECIFIC - cite actual numbers from the data
-- Each insight must be DIFFERENT and based on THIS market's unique data
+- Be SPECIFIC - cite actual numbers AND specific business names from the data
+- Each insight must reference DIFFERENT data points (index vs businesses vs buildings)
+- Write in DETAIL - 3-4 sentences per explanation
 
 Write in Korean with EXACTLY this format:
 
-**한 줄 정의**: (Unique 1-2 sentence summary specific to THIS market based on its data)
+**한 줄 정의**: (Unique 2 sentence summary - mention specific area characteristics and key numbers)
 
 **특징과 전략**
 
-1. **(Specific feature based on the data)**
-   - 설명: (2-3 sentences using SPECIFIC numbers from this market)
-   - 전략 Tip: (CONCRETE advice tied to the data - when, where, what, how)
-   - 상권데이터: (Quote the exact numbers that support this insight)
+1. **(Specific feature based on the index values)**
+   - 설명: (3-4 sentences analyzing the index values and what they mean for this area)
+   - 전략 Tip: (CONCRETE advice - specific times, specific products, specific approach)
+   - 상권데이터: (Quote 2-3 specific numbers from indexes)
 
-(Write 4-5 DIFFERENT features, each based on DIFFERENT aspects of the data provided)`
+2. **(Feature based on nearby businesses)**
+   - 설명: (3-4 sentences about what the business mix tells you - reference specific business types and counts)
+   - 전략 Tip: (Advice based on the customer flow these businesses create)
+   - 상권데이터: (Quote specific business counts - e.g., "카페 80개, 편의점 15개")
+
+3. **(Feature based on major buildings/facilities)**
+   - 설명: (3-4 sentences about key buildings and the customers they bring)
+   - 전략 Tip: (How to leverage proximity to these buildings)
+   - 상권데이터: (Quote building names and store counts)
+
+4. **(Feature based on customer group breakdown)**
+   - 설명: (3-4 sentences about which customer group is strongest and why)
+   - 전략 Tip: (Specific approach for the dominant customer group)
+   - 상권데이터: (Quote group-specific business counts)
+
+5. **(Feature combining market characteristics with area data)**
+   - 설명: (3-4 sentences synthesizing market size/type with surrounding area)
+   - 전략 Tip: (Final strategic recommendation)
+   - 상권데이터: (Combined data points)
+
+(Write exactly 5 features, each based on DIFFERENT data aspects)`
 
     const marketSize = getMarketSizeLabel(market.storNumber)
     const marketStores = parseInt(market.storNumber) || 0
@@ -238,19 +276,59 @@ Write in Korean with EXACTLY this format:
     }
 
     if (dongDetail) {
-      const topCategories = dongDetail.top_subcategories?.slice(0, 8) || []
+      // 대분류 업종
+      if (dongDetail.major_categories) {
+        const majorCats = Object.entries(dongDetail.major_categories)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6)
+        marketInfo += `
+[주변 상권 대분류 업종]
+${majorCats.map(([cat, count]) => `- ${cat}: ${count}개 (${((count / dongDetail.total_stores) * 100).toFixed(1)}%)`).join('\n')}
+`
+      }
+
+      // 세부 업종 TOP 15
+      const topCategories = dongDetail.top_subcategories?.slice(0, 15) || []
       if (topCategories.length > 0) {
         marketInfo += `
-[주변 주요 업종 분포]
+[주변 세부 업종 TOP 15]
 ${topCategories.map((c, i) => `${i+1}. ${c.name}: ${c.count}개 (${c.share_pct}%)`).join('\n')}
 `
       }
       
-      const topBuildings = dongDetail.buildings_by_id?.slice(0, 3) || []
-      if (topBuildings.length > 0 && topBuildings[0]?.building) {
+      // 그룹별 세부 업종 (가족, 생활, 1인, 오피스, 건강)
+      if (dongDetail.group_breakdown) {
+        marketInfo += `
+[고객 유형별 관련 업종 현황]`
+        
+        const groupNames: Record<string, string> = {
+          '가족': '가족 고객 (학원, 소아과, 장난감 등)',
+          '생활': '생활밀착 고객 (슈퍼, 미용실, 세탁소 등)',
+          '1인': '1인가구 (편의점, 세탁, 고시원 등)',
+          '오피스': '직장인 (사무실, 컨설팅, 광고 등)',
+          '건강': '건강관심 고객 (헬스, 요가, 약국 등)'
+        }
+        
+        for (const [group, businesses] of Object.entries(dongDetail.group_breakdown)) {
+          const items = Object.entries(businesses)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 5)
+          if (items.length > 0) {
+            const totalInGroup = Object.values(businesses).reduce((a, b) => a + b, 0)
+            marketInfo += `
+${groupNames[group] || group} - 총 ${totalInGroup}개:
+  ${items.map(([name, cnt]) => `${name}(${cnt}개)`).join(', ')}`
+          }
+        }
+        marketInfo += '\n'
+      }
+
+      // 주요 건물/집객시설
+      const topBuildings = dongDetail.buildings_by_id?.filter(b => b.building)?.slice(0, 5) || []
+      if (topBuildings.length > 0) {
         marketInfo += `
 [주요 건물/집객시설]
-${topBuildings.filter(b => b.building).map(b => `- ${b.building}: ${b.stores}개 업소 (${b.share_pct}%)`).join('\n')}
+${topBuildings.map(b => `- ${b.building} (${b.address || '주소미상'}): ${b.stores}개 업소 (${b.share_pct}%)`).join('\n')}
 `
       }
     }
@@ -259,7 +337,7 @@ ${topBuildings.filter(b => b.building).map(b => `- ${b.building}: ${b.stores}개
 
     const response = await callClaude(apiKey, {
       model: MODEL,
-      max_tokens: 2048,
+      max_tokens: 4096,
       system,
       messages: [{ role: 'user', content: user }]
     })
