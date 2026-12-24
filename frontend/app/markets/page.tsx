@@ -162,6 +162,8 @@ export default function MarketsPage() {
   const [selectedMarkerIcon, setSelectedMarkerIcon] = useState<L.Icon | null>(null)
   const [analysisResult, setAnalysisResult] = useState<string>('')
   const [analysisLoading, setAnalysisLoading] = useState(false)
+  const [sortKey, setSortKey] = useState<string>('')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
 
   useEffect(() => {
     setMounted(true)
@@ -222,7 +224,7 @@ export default function MarketsPage() {
   }, [markets])
 
   const filteredMarkets = useMemo(() => {
-    return markets.filter(m => {
+    let result = markets.filter(m => {
       const matchesSearch = !searchTerm || 
         m.mrktNm?.includes(searchTerm) || 
         m.rdnmadr?.includes(searchTerm)
@@ -231,7 +233,41 @@ export default function MarketsPage() {
       const matchesSize = !selectedSize || getMarketSize(m.storNumber) === selectedSize
       return matchesSearch && matchesRegion && matchesType && matchesSize
     })
-  }, [markets, searchTerm, selectedRegion, selectedType, selectedSize])
+    
+    if (sortKey) {
+      result = [...result].sort((a, b) => {
+        let valA: string | number = ''
+        let valB: string | number = ''
+        
+        switch (sortKey) {
+          case 'mrktNm': valA = a.mrktNm || ''; valB = b.mrktNm || ''; break
+          case 'size': valA = parseInt(a.storNumber) || 0; valB = parseInt(b.storNumber) || 0; break
+          case 'mrktType': valA = a.mrktType || ''; valB = b.mrktType || ''; break
+          case 'sido': valA = getSido(a.rdnmadr); valB = getSido(b.rdnmadr); break
+          case 'dong': valA = getDong(a.rdnmadr); valB = getDong(b.rdnmadr); break
+          case 'storNumber': valA = parseInt(a.storNumber) || 0; valB = parseInt(b.storNumber) || 0; break
+        }
+        
+        if (typeof valA === 'number' && typeof valB === 'number') {
+          return sortOrder === 'asc' ? valA - valB : valB - valA
+        }
+        return sortOrder === 'asc' 
+          ? String(valA).localeCompare(String(valB)) 
+          : String(valB).localeCompare(String(valA))
+      })
+    }
+    
+    return result
+  }, [markets, searchTerm, selectedRegion, selectedType, selectedSize, sortKey, sortOrder])
+  
+  const handleSort = (key: string) => {
+    if (sortKey === key) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortKey(key)
+      setSortOrder('asc')
+    }
+  }
 
   const handleMarketClick = async (market: Market) => {
     setSelectedMarket(market)
@@ -370,12 +406,24 @@ export default function MarketsPage() {
                 <table className="min-w-full text-xs">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">시장명</th>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">규모</th>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">유형</th>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">시도</th>
-                      <th className="px-2 py-1 text-left font-medium text-gray-500">동</th>
-                      <th className="px-2 py-1 text-right font-medium text-gray-500">점포</th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500 cursor-pointer hover:bg-gray-100" onClick={() => handleSort('mrktNm')}>
+                        시장명 {sortKey === 'mrktNm' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500 cursor-pointer hover:bg-gray-100" onClick={() => handleSort('size')}>
+                        규모 {sortKey === 'size' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500 cursor-pointer hover:bg-gray-100" onClick={() => handleSort('mrktType')}>
+                        유형 {sortKey === 'mrktType' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500 cursor-pointer hover:bg-gray-100" onClick={() => handleSort('sido')}>
+                        시도 {sortKey === 'sido' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="px-2 py-1 text-left font-medium text-gray-500 cursor-pointer hover:bg-gray-100" onClick={() => handleSort('dong')}>
+                        동 {sortKey === 'dong' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
+                      <th className="px-2 py-1 text-right font-medium text-gray-500 cursor-pointer hover:bg-gray-100" onClick={() => handleSort('storNumber')}>
+                        점포 {sortKey === 'storNumber' && (sortOrder === 'asc' ? '↑' : '↓')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
