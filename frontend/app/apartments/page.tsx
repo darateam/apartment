@@ -21,12 +21,12 @@ function parseAddress(address: string) {
 }
 
 function getSizeCategory(households: number): string {
-  if (households < 100) return '소형 (100세대 미만)'
-  if (households < 300) return '중소형 (100-300세대)'
-  if (households < 500) return '중형 (300-500세대)'
-  if (households < 1000) return '중대형 (500-1000세대)'
-  if (households < 2000) return '대형 (1000-2000세대)'
-  return '초대형 (2000세대 이상)'
+  if (households < 100) return '소형'
+  if (households < 300) return '중소형'
+  if (households < 500) return '중형'
+  if (households < 1000) return '중대형'
+  if (households < 2000) return '대형'
+  return '초대형'
 }
 
 export default function ApartmentsPage() {
@@ -51,7 +51,7 @@ export default function ApartmentsPage() {
       })
   }, [])
 
-  const sizeCategories = ['전체', '소형 (100세대 미만)', '중소형 (100-300세대)', '중형 (300-500세대)', '중대형 (500-1000세대)', '대형 (1000-2000세대)', '초대형 (2000세대 이상)']
+  const sizeCategories = ['전체', '소형', '중소형', '중형', '중대형', '대형', '초대형']
 
   const cities = useMemo(() => {
     const citySet = new Set<string>()
@@ -172,7 +172,7 @@ export default function ApartmentsPage() {
                     : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                 }`}
               >
-                <div className="text-xs mb-1">{cat === '전체' ? '전체' : cat.split(' ')[0]}</div>
+                <div className="text-xs mb-1">{cat}</div>
                 <div className="text-lg font-bold">{(sizeCounts[cat] || 0).toLocaleString()}</div>
               </button>
             ))}
