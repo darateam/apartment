@@ -231,106 +231,120 @@ export default function ApartmentsPage() {
         <h1 className="text-2xl font-bold text-gray-900 mb-1">아파트 현황</h1>
         <p className="text-xs text-gray-500 mb-6">데이터: 네이버 부동산 아파트 정보</p>
 
-        {/* 규모별 현황 */}
+        {/* 시/구/동 선택 + 규모별 바차트 */}
         <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <h2 className="text-lg font-semibold mb-3">단지 규모별 현황</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2">
-            {sizeCategories.map(cat => {
-              const criteria: Record<string, string> = {
-                '전체': '',
-                '소형': '100세대 미만',
-                '중소형': '100-300세대',
-                '중형': '300-500세대',
-                '중대형': '500-1000세대',
-                '대형': '1000-2000세대',
-                '초대형': '2000세대 이상'
-              }
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedSize(cat)}
-                  className={`p-3 rounded-lg text-center transition-colors ${
-                    selectedSize === cat
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                  }`}
-                >
-                  <div className="text-xs font-medium">{cat}</div>
-                  {criteria[cat] && <div className={`text-[10px] mb-1 ${selectedSize === cat ? 'text-blue-200' : 'text-gray-400'}`}>{criteria[cat]}</div>}
-                  <div className="text-lg font-bold">{(sizeCounts[cat] || 0).toLocaleString()}</div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
+          <div className="flex flex-col lg:flex-row gap-6">
+            {/* 왼쪽: 시/구/동 선택 */}
+            <div className="flex-1">
+              <div className="mb-3">
+                <h3 className="text-sm font-medium text-gray-700 mb-2">시/도</h3>
+                <div className="flex flex-wrap gap-2">
+                  {cities.map(city => (
+                    <button
+                      key={city}
+                      onClick={() => {
+                        setSelectedCity(city)
+                        setSelectedGu('전체')
+                        setSelectedDong('전체')
+                      }}
+                      className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                        selectedCity === city
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                      }`}
+                    >
+                      {city}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {selectedCity !== '전체' && (
+                <div className="mb-3">
+                  <h3 className="text-sm font-medium text-gray-700 mb-2">구/군</h3>
+                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                    {gus.map(gu => (
+                      <button
+                        key={gu}
+                        onClick={() => {
+                          setSelectedGu(gu)
+                          setSelectedDong('전체')
+                        }}
+                        className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                          selectedGu === gu
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                        }`}
+                      >
+                        {gu}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {selectedGu !== '전체' && (
+                <div>
+                  <h3 className="text-sm font-medium text-gray-700 mb-2">동/읍/면</h3>
+                  <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                    {dongs.map(dong => (
+                      <button
+                        key={dong}
+                        onClick={() => setSelectedDong(dong)}
+                        className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                          selectedDong === dong
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                        }`}
+                      >
+                        {dong}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
 
-        {/* 시/구/동 선택 */}
-        <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <div className="mb-3">
-            <h3 className="text-sm font-medium text-gray-700 mb-2">시/도</h3>
-            <div className="flex flex-wrap gap-2">
-              {cities.map(city => (
-                <button
-                  key={city}
-                  onClick={() => {
-                    setSelectedCity(city)
-                    setSelectedGu('전체')
-                    setSelectedDong('전체')
-                  }}
-                  className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                    selectedCity === city
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                  }`}
-                >
-                  {city}
-                </button>
-              ))}
+            {/* 오른쪽: 규모별 바차트 */}
+            <div className="lg:w-80">
+              <h3 className="text-sm font-medium text-gray-700 mb-2">단지 규모별 현황</h3>
+              <div className="space-y-2">
+                {sizeCategories.filter(cat => cat !== '전체').map(cat => {
+                  const count = sizeCounts[cat] || 0
+                  const maxCount = Math.max(...sizeCategories.filter(c => c !== '전체').map(c => sizeCounts[c] || 0))
+                  const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
+                  const criteria: Record<string, string> = {
+                    '소형': '~100',
+                    '중소형': '100~300',
+                    '중형': '300~500',
+                    '중대형': '500~1000',
+                    '대형': '1000~2000',
+                    '초대형': '2000~'
+                  }
+                  return (
+                    <button
+                      key={cat}
+                      onClick={() => setSelectedSize(selectedSize === cat ? '전체' : cat)}
+                      className={`w-full text-left ${selectedSize === cat ? 'opacity-100' : 'opacity-70 hover:opacity-100'}`}
+                    >
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className={`font-medium ${selectedSize === cat ? 'text-blue-600' : 'text-gray-700'}`}>
+                          {cat} <span className="text-gray-400">({criteria[cat]})</span>
+                        </span>
+                        <span className={`${selectedSize === cat ? 'text-blue-600 font-bold' : 'text-gray-600'}`}>
+                          {count.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="h-4 bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all ${selectedSize === cat ? 'bg-blue-600' : 'bg-blue-400'}`}
+                          style={{ width: `${percentage}%` }}
+                        />
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
-          {selectedCity !== '전체' && (
-            <div className="mb-3">
-              <h3 className="text-sm font-medium text-gray-700 mb-2">구/군</h3>
-              <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-                {gus.map(gu => (
-                  <button
-                    key={gu}
-                    onClick={() => {
-                      setSelectedGu(gu)
-                      setSelectedDong('전체')
-                    }}
-                    className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                      selectedGu === gu
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                    }`}
-                  >
-                    {gu}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {selectedGu !== '전체' && (
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">동/읍/면</h3>
-              <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-                {dongs.map(dong => (
-                  <button
-                    key={dong}
-                    onClick={() => setSelectedDong(dong)}
-                    className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                      selectedDong === dong
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                    }`}
-                  >
-                    {dong}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
         {/* 검색 */}
