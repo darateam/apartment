@@ -8,9 +8,22 @@ interface Apartment {
   address: string
   total_dong_count: string
   total_household_count: string
+  use_approve_ymd: string
 }
 
-type SortKey = 'complex_name' | 'city' | 'district' | 'dong_count' | 'household_count'
+type SortKey = 'complex_name' | 'city' | 'district' | 'dong_count' | 'household_count' | 'approve_year' | 'age'
+
+function getApproveYear(ymd: string): number {
+  if (!ymd) return 0
+  return parseInt(ymd.substring(0, 4)) || 0
+}
+
+function getAge(ymd: string): number {
+  if (!ymd) return 0
+  const year = getApproveYear(ymd)
+  if (year === 0) return 0
+  return new Date().getFullYear() - year
+}
 type SortOrder = 'asc' | 'desc'
 
 function parseAddress(address: string) {
@@ -117,6 +130,14 @@ export default function ApartmentsPage() {
           aVal = parseInt(a.total_household_count) || 0
           bVal = parseInt(b.total_household_count) || 0
           break
+        case 'approve_year':
+          aVal = getApproveYear(a.use_approve_ymd)
+          bVal = getApproveYear(b.use_approve_ymd)
+          break
+        case 'age':
+          aVal = getAge(a.use_approve_ymd)
+          bVal = getAge(b.use_approve_ymd)
+          break
         default:
           return 0
       }
@@ -135,7 +156,7 @@ export default function ApartmentsPage() {
       setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
     } else {
       setSortKey(key)
-      setSortOrder(key === 'household_count' || key === 'dong_count' ? 'desc' : 'asc')
+      setSortOrder(['household_count', 'dong_count', 'age'].includes(key) ? 'desc' : 'asc')
     }
   }
 
@@ -258,6 +279,18 @@ export default function ApartmentsPage() {
                   >
                     세대수 <SortIcon columnKey="household_count" />
                   </th>
+                  <th 
+                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('approve_year')}
+                  >
+                    준공연도 <SortIcon columnKey="approve_year" />
+                  </th>
+                  <th 
+                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('age')}
+                  >
+                    년수 <SortIcon columnKey="age" />
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -270,6 +303,8 @@ export default function ApartmentsPage() {
                       <td className="px-4 py-3 text-sm text-gray-600">{district}</td>
                       <td className="px-4 py-3 text-sm text-gray-900 text-right">{parseInt(apt.total_dong_count || '0').toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-gray-900 text-right font-medium">{parseInt(apt.total_household_count || '0').toLocaleString()}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 text-right">{getApproveYear(apt.use_approve_ymd) || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 text-right">{getAge(apt.use_approve_ymd) ? `${getAge(apt.use_approve_ymd)}년` : '-'}</td>
                     </tr>
                   )
                 })}
