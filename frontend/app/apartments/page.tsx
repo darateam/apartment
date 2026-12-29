@@ -1,0 +1,276 @@
+'use client'
+
+import { useState, useEffect, useMemo } from 'react'
+
+interface Apartment {
+  complex_no: string
+  complex_name: string
+  address: string
+  total_dong_count: string
+  total_household_count: string
+}
+
+type SortKey = 'complex_name' | 'city' | 'district' | 'dong_count' | 'household_count'
+type SortOrder = 'asc' | 'desc'
+
+function parseAddress(address: string) {
+  const parts = address.split(' ')
+  const city = parts[0] || ''
+  const district = parts.slice(1).join(' ') || ''
+  return { city, district }
+}
+
+function getSizeCategory(households: number): string {
+  if (households < 100) return '소형 (100세대 미만)'
+  if (households < 300) return '중소형 (100-300세대)'
+  if (households < 500) return '중형 (300-500세대)'
+  if (households < 1000) return '중대형 (500-1000세대)'
+  if (households < 2000) return '대형 (1000-2000세대)'
+  return '초대형 (2000세대 이상)'
+}
+
+export default function ApartmentsPage() {
+  const [apartments, setApartments] = useState<Apartment[]>([])
+  const [loading, setLoading] = useState(true)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedSize, setSelectedSize] = useState<string>('전체')
+  const [selectedCity, setSelectedCity] = useState<string>('전체')
+  const [sortKey, setSortKey] = useState<SortKey>('household_count')
+  const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
+
+  useEffect(() => {
+    fetch('/api/apartments')
+      .then(res => res.json())
+      .then(data => {
+        setApartments(data)
+        setLoading(false)
+      })
+      .catch(err => {
+        console.error('Error loading apartments:', err)
+        setLoading(false)
+      })
+  }, [])
+
+  const sizeCategories = ['전체', '소형 (100세대 미만)', '중소형 (100-300세대)', '중형 (300-500세대)', '중대형 (500-1000세대)', '대형 (1000-2000세대)', '초대형 (2000세대 이상)']
+
+  const cities = useMemo(() => {
+    const citySet = new Set<string>()
+    apartments.forEach(apt => {
+      const { city } = parseAddress(apt.address)
+      if (city) citySet.add(city)
+    })
+    return ['전체', ...Array.from(citySet).sort()]
+  }, [apartments])
+
+  const sizeCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    sizeCategories.forEach(cat => counts[cat] = 0)
+    apartments.forEach(apt => {
+      const households = parseInt(apt.total_household_count) || 0
+      const category = getSizeCategory(households)
+      counts[category] = (counts[category] || 0) + 1
+      counts['전체'] = (counts['전체'] || 0) + 1
+    })
+    return counts
+  }, [apartments])
+
+  const filteredApartments = useMemo(() => {
+    return apartments.filter(apt => {
+      const { city } = parseAddress(apt.address)
+      const households = parseInt(apt.total_household_count) || 0
+      const sizeCategory = getSizeCategory(households)
+
+      if (selectedCity !== '전체' && city !== selectedCity) return false
+      if (selectedSize !== '전체' && sizeCategory !== selectedSize) return false
+      if (searchTerm) {
+        const term = searchTerm.toLowerCase()
+        if (!apt.complex_name.toLowerCase().includes(term) && !apt.address.toLowerCase().includes(term)) {
+          return false
+        }
+      }
+      return true
+    })
+  }, [apartments, selectedCity, selectedSize, searchTerm])
+
+  const sortedApartments = useMemo(() => {
+    return [...filteredApartments].sort((a, b) => {
+      let aVal: string | number, bVal: string | number
+      
+      switch (sortKey) {
+        case 'complex_name':
+          aVal = a.complex_name
+          bVal = b.complex_name
+          break
+        case 'city':
+          aVal = parseAddress(a.address).city
+          bVal = parseAddress(b.address).city
+          break
+        case 'district':
+          aVal = parseAddress(a.address).district
+          bVal = parseAddress(b.address).district
+          break
+        case 'dong_count':
+          aVal = parseInt(a.total_dong_count) || 0
+          bVal = parseInt(b.total_dong_count) || 0
+          break
+        case 'household_count':
+          aVal = parseInt(a.total_household_count) || 0
+          bVal = parseInt(b.total_household_count) || 0
+          break
+        default:
+          return 0
+      }
+
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return sortOrder === 'asc' ? aVal - bVal : bVal - aVal
+      }
+      return sortOrder === 'asc' 
+        ? String(aVal).localeCompare(String(bVal), 'ko')
+        : String(bVal).localeCompare(String(aVal), 'ko')
+    })
+  }, [filteredApartments, sortKey, sortOrder])
+
+  const handleSort = (key: SortKey) => {
+    if (sortKey === key) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortKey(key)
+      setSortOrder(key === 'household_count' || key === 'dong_count' ? 'desc' : 'asc')
+    }
+  }
+
+  const SortIcon = ({ columnKey }: { columnKey: SortKey }) => {
+    if (sortKey !== columnKey) return <span className="text-gray-300 ml-1">↕</span>
+    return <span className="text-blue-600 ml-1">{sortOrder === 'asc' ? '↑' : '↓'}</span>
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-gray-500">데이터 로딩 중...</div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        <h1 className="text-2xl font-bold text-gray-900 mb-1">아파트 현황</h1>
+        <p className="text-xs text-gray-500 mb-6">데이터: 네이버 부동산 아파트 정보</p>
+
+        {/* 규모별 현황 */}
+        <div className="bg-white rounded-lg shadow p-4 mb-6">
+          <h2 className="text-lg font-semibold mb-3">단지 규모별 현황</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2">
+            {sizeCategories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setSelectedSize(cat)}
+                className={`p-3 rounded-lg text-center transition-colors ${
+                  selectedSize === cat
+                    ? 'bg-blue-600 text-white'
+                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                }`}
+              >
+                <div className="text-xs mb-1">{cat === '전체' ? '전체' : cat.split(' ')[0]}</div>
+                <div className="text-lg font-bold">{(sizeCounts[cat] || 0).toLocaleString()}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* 필터 */}
+        <div className="bg-white rounded-lg shadow p-4 mb-6">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="flex-1">
+              <input
+                type="text"
+                placeholder="단지명 또는 주소 검색..."
+                value={searchTerm}
+                onChange={e => setSearchTerm(e.target.value)}
+                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <select
+                value={selectedCity}
+                onChange={e => setSelectedCity(e.target.value)}
+                className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                {cities.map(city => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* 결과 카운트 */}
+        <div className="mb-4 text-sm text-gray-600">
+          총 <span className="font-semibold text-blue-600">{sortedApartments.length.toLocaleString()}</span>개 단지
+        </div>
+
+        {/* 테이블 */}
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b">
+                <tr>
+                  <th 
+                    className="px-4 py-3 text-left text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('complex_name')}
+                  >
+                    단지명 <SortIcon columnKey="complex_name" />
+                  </th>
+                  <th 
+                    className="px-4 py-3 text-left text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('city')}
+                  >
+                    시/도 <SortIcon columnKey="city" />
+                  </th>
+                  <th 
+                    className="px-4 py-3 text-left text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('district')}
+                  >
+                    구/동 <SortIcon columnKey="district" />
+                  </th>
+                  <th 
+                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('dong_count')}
+                  >
+                    동수 <SortIcon columnKey="dong_count" />
+                  </th>
+                  <th 
+                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('household_count')}
+                  >
+                    세대수 <SortIcon columnKey="household_count" />
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {sortedApartments.slice(0, 100).map((apt, idx) => {
+                  const { city, district } = parseAddress(apt.address)
+                  return (
+                    <tr key={apt.complex_no || idx} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-sm text-gray-900">{apt.complex_name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{city}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{district}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900 text-right">{parseInt(apt.total_dong_count || '0').toLocaleString()}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900 text-right font-medium">{parseInt(apt.total_household_count || '0').toLocaleString()}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          {sortedApartments.length > 100 && (
+            <div className="px-4 py-3 bg-gray-50 text-sm text-gray-500 text-center">
+              상위 100개 단지 표시 중 (전체 {sortedApartments.length.toLocaleString()}개)
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
