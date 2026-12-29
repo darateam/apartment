@@ -117,6 +117,18 @@ export default function ApartmentsPage() {
     return ['전체', ...Array.from(dongSet).sort()]
   }, [apartments, selectedCity, selectedGu])
 
+  const totalSizeCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    sizeCategories.forEach(cat => counts[cat] = 0)
+    apartments.forEach(apt => {
+      const households = parseInt(apt.total_household_count) || 0
+      const category = getSizeCategory(households)
+      counts[category] = (counts[category] || 0) + 1
+      counts['전체'] = (counts['전체'] || 0) + 1
+    })
+    return counts
+  }, [apartments])
+
   const sizeCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     sizeCategories.forEach(cat => counts[cat] = 0)
@@ -314,8 +326,11 @@ export default function ApartmentsPage() {
               <div className="space-y-2">
                 {sizeCategories.filter(cat => cat !== '전체').map(cat => {
                   const count = sizeCounts[cat] || 0
+                  const totalCount = totalSizeCounts[cat] || 0
                   const maxCount = Math.max(...sizeCategories.filter(c => c !== '전체').map(c => sizeCounts[c] || 0))
+                  const maxTotalCount = Math.max(...sizeCategories.filter(c => c !== '전체').map(c => totalSizeCounts[c] || 0))
                   const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
+                  const totalPercentage = maxTotalCount > 0 ? (totalCount / maxTotalCount) * 100 : 0
                   const criteria: Record<string, string> = {
                     '소형': '~100',
                     '중소형': '100~300',
@@ -338,11 +353,18 @@ export default function ApartmentsPage() {
                           {count.toLocaleString()}
                         </span>
                       </div>
-                      <div className="h-4 bg-gray-100 rounded-full overflow-hidden">
+                      <div className="h-4 bg-gray-100 rounded-full overflow-hidden relative">
                         <div
                           className={`h-full rounded-full transition-all ${selectedSize === cat ? 'bg-blue-600' : 'bg-blue-400'}`}
                           style={{ width: `${percentage}%` }}
                         />
+                        {selectedCity !== '전체' && (
+                          <div
+                            className="absolute top-0 h-full w-0.5 bg-gray-400"
+                            style={{ left: `${totalPercentage}%` }}
+                            title={`전체 기준: ${totalCount.toLocaleString()}`}
+                          />
+                        )}
                       </div>
                     </button>
                   )
