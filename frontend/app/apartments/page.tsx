@@ -162,20 +162,32 @@ export default function ApartmentsPage() {
         <div className="bg-white rounded-lg shadow p-4 mb-6">
           <h2 className="text-lg font-semibold mb-3">단지 규모별 현황</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-2">
-            {sizeCategories.map(cat => (
-              <button
-                key={cat}
-                onClick={() => setSelectedSize(cat)}
-                className={`p-3 rounded-lg text-center transition-colors ${
-                  selectedSize === cat
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
-                }`}
-              >
-                <div className="text-xs mb-1">{cat}</div>
-                <div className="text-lg font-bold">{(sizeCounts[cat] || 0).toLocaleString()}</div>
-              </button>
-            ))}
+            {sizeCategories.map(cat => {
+              const criteria: Record<string, string> = {
+                '전체': '',
+                '소형': '100세대 미만',
+                '중소형': '100-300세대',
+                '중형': '300-500세대',
+                '중대형': '500-1000세대',
+                '대형': '1000-2000세대',
+                '초대형': '2000세대 이상'
+              }
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setSelectedSize(cat)}
+                  className={`p-3 rounded-lg text-center transition-colors ${
+                    selectedSize === cat
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  }`}
+                >
+                  <div className="text-xs font-medium">{cat}</div>
+                  {criteria[cat] && <div className={`text-[10px] mb-1 ${selectedSize === cat ? 'text-blue-200' : 'text-gray-400'}`}>{criteria[cat]}</div>}
+                  <div className="text-lg font-bold">{(sizeCounts[cat] || 0).toLocaleString()}</div>
+                </button>
+              )
+            })}
           </div>
         </div>
 
