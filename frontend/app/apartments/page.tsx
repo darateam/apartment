@@ -307,18 +307,6 @@ export default function ApartmentsPage() {
                   >
                     년수 <SortIcon columnKey="age" />
                   </th>
-                  <th 
-                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
-                    onClick={() => handleSort('min_area')}
-                  >
-                    최소평 <SortIcon columnKey="min_area" />
-                  </th>
-                  <th 
-                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
-                    onClick={() => handleSort('max_area')}
-                  >
-                    최대평 <SortIcon columnKey="max_area" />
-                  </th>
                   <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
                     평형
                   </th>
@@ -336,8 +324,6 @@ export default function ApartmentsPage() {
                       <td className="px-4 py-3 text-sm text-gray-900 text-right font-medium">{parseInt(apt.total_household_count || '0').toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{getApproveYear(apt.use_approve_ymd) || '-'}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{getAge(apt.use_approve_ymd) ? `${getAge(apt.use_approve_ymd)}년` : '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 text-right">{sqmToPyeong(apt.min_supply_area) || '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600 text-right">{sqmToPyeong(apt.max_supply_area) || '-'}</td>
                       <td className="px-4 py-3 text-sm text-gray-500 max-w-xs truncate" title={apt.pyeong_names}>{apt.pyeong_names || '-'}</td>
                     </tr>
                   )
