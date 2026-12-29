@@ -64,6 +64,7 @@ export default function ApartmentsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedSize, setSelectedSize] = useState<string>('전체')
   const [selectedCity, setSelectedCity] = useState<string>('전체')
+  const [selectedDistrict, setSelectedDistrict] = useState<string>('전체')
   const [sortKey, setSortKey] = useState<SortKey>('household_count')
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
 
@@ -91,6 +92,17 @@ export default function ApartmentsPage() {
     return ['전체', ...Array.from(citySet).sort()]
   }, [apartments])
 
+  const districts = useMemo(() => {
+    const districtSet = new Set<string>()
+    apartments.forEach(apt => {
+      const { city, district } = parseAddress(apt.address)
+      if (selectedCity === '전체' || city === selectedCity) {
+        if (district) districtSet.add(district)
+      }
+    })
+    return ['전체', ...Array.from(districtSet).sort()]
+  }, [apartments, selectedCity])
+
   const sizeCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     sizeCategories.forEach(cat => counts[cat] = 0)
@@ -105,11 +117,12 @@ export default function ApartmentsPage() {
 
   const filteredApartments = useMemo(() => {
     return apartments.filter(apt => {
-      const { city } = parseAddress(apt.address)
+      const { city, district } = parseAddress(apt.address)
       const households = parseInt(apt.total_household_count) || 0
       const sizeCategory = getSizeCategory(households)
 
       if (selectedCity !== '전체' && city !== selectedCity) return false
+      if (selectedDistrict !== '전체' && district !== selectedDistrict) return false
       if (selectedSize !== '전체' && sizeCategory !== selectedSize) return false
       if (searchTerm) {
         const term = searchTerm.toLowerCase()
@@ -119,7 +132,7 @@ export default function ApartmentsPage() {
       }
       return true
     })
-  }, [apartments, selectedCity, selectedSize, searchTerm])
+  }, [apartments, selectedCity, selectedDistrict, selectedSize, searchTerm])
 
   const sortedApartments = useMemo(() => {
     return [...filteredApartments].sort((a, b) => {
@@ -236,30 +249,60 @@ export default function ApartmentsPage() {
           </div>
         </div>
 
-        {/* 필터 */}
+        {/* 시/구 선택 */}
         <div className="bg-white rounded-lg shadow p-4 mb-6">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="flex-1">
-              <input
-                type="text"
-                placeholder="단지명 또는 주소 검색..."
-                value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <select
-                value={selectedCity}
-                onChange={e => setSelectedCity(e.target.value)}
-                className="px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {cities.map(city => (
-                  <option key={city} value={city}>{city}</option>
-                ))}
-              </select>
+          <div className="mb-3">
+            <h3 className="text-sm font-medium text-gray-700 mb-2">시/도</h3>
+            <div className="flex flex-wrap gap-2">
+              {cities.map(city => (
+                <button
+                  key={city}
+                  onClick={() => {
+                    setSelectedCity(city)
+                    setSelectedDistrict('전체')
+                  }}
+                  className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                    selectedCity === city
+                      ? 'bg-blue-600 text-white'
+                      : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                  }`}
+                >
+                  {city}
+                </button>
+              ))}
             </div>
           </div>
+          {selectedCity !== '전체' && (
+            <div>
+              <h3 className="text-sm font-medium text-gray-700 mb-2">구/동</h3>
+              <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                {districts.map(district => (
+                  <button
+                    key={district}
+                    onClick={() => setSelectedDistrict(district)}
+                    className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                      selectedDistrict === district
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {district}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 검색 */}
+        <div className="bg-white rounded-lg shadow p-4 mb-6">
+          <input
+            type="text"
+            placeholder="단지명 또는 주소 검색..."
+            value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
         </div>
 
         {/* 결과 카운트 */}
