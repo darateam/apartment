@@ -121,13 +121,18 @@ export default function ApartmentsPage() {
     const counts: Record<string, number> = {}
     sizeCategories.forEach(cat => counts[cat] = 0)
     apartments.forEach(apt => {
+      const { city, gu, dong } = parseAddress(apt.address)
+      if (selectedCity !== '전체' && city !== selectedCity) return
+      if (selectedGu !== '전체' && gu !== selectedGu) return
+      if (selectedDong !== '전체' && dong !== selectedDong) return
+      
       const households = parseInt(apt.total_household_count) || 0
       const category = getSizeCategory(households)
       counts[category] = (counts[category] || 0) + 1
       counts['전체'] = (counts['전체'] || 0) + 1
     })
     return counts
-  }, [apartments])
+  }, [apartments, selectedCity, selectedGu, selectedDong])
 
   const filteredApartments = useMemo(() => {
     return apartments.filter(apt => {
@@ -303,42 +308,32 @@ export default function ApartmentsPage() {
               )}
             </div>
 
-            {/* 오른쪽: 규모별 바차트 */}
-            <div className="lg:w-80">
-              <h3 className="text-sm font-medium text-gray-700 mb-2">단지 규모별 현황</h3>
-              <div className="space-y-2">
+            {/* 오른쪽: 규모별 세로 바차트 */}
+            <div className="lg:w-72">
+              <h3 className="text-sm font-medium text-gray-700 mb-3">단지 규모별 현황</h3>
+              <div className="flex items-end justify-between gap-2 h-40">
                 {sizeCategories.filter(cat => cat !== '전체').map(cat => {
                   const count = sizeCounts[cat] || 0
                   const maxCount = Math.max(...sizeCategories.filter(c => c !== '전체').map(c => sizeCounts[c] || 0))
                   const percentage = maxCount > 0 ? (count / maxCount) * 100 : 0
-                  const criteria: Record<string, string> = {
-                    '소형': '~100',
-                    '중소형': '100~300',
-                    '중형': '300~500',
-                    '중대형': '500~1000',
-                    '대형': '1000~2000',
-                    '초대형': '2000~'
-                  }
                   return (
                     <button
                       key={cat}
                       onClick={() => setSelectedSize(selectedSize === cat ? '전체' : cat)}
-                      className={`w-full text-left ${selectedSize === cat ? 'opacity-100' : 'opacity-70 hover:opacity-100'}`}
+                      className="flex-1 flex flex-col items-center"
                     >
-                      <div className="flex items-center justify-between text-xs mb-1">
-                        <span className={`font-medium ${selectedSize === cat ? 'text-blue-600' : 'text-gray-700'}`}>
-                          {cat} <span className="text-gray-400">({criteria[cat]})</span>
-                        </span>
-                        <span className={`${selectedSize === cat ? 'text-blue-600 font-bold' : 'text-gray-600'}`}>
-                          {count.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="h-4 bg-gray-100 rounded-full overflow-hidden">
+                      <span className={`text-xs font-medium mb-1 ${selectedSize === cat ? 'text-blue-600' : 'text-gray-600'}`}>
+                        {count.toLocaleString()}
+                      </span>
+                      <div className="w-full bg-gray-100 rounded-t-md overflow-hidden" style={{ height: '100px' }}>
                         <div
-                          className={`h-full rounded-full transition-all ${selectedSize === cat ? 'bg-blue-600' : 'bg-blue-400'}`}
-                          style={{ width: `${percentage}%` }}
+                          className={`w-full rounded-t-md transition-all ${selectedSize === cat ? 'bg-blue-600' : 'bg-blue-400 hover:bg-blue-500'}`}
+                          style={{ height: `${percentage}%`, marginTop: `${100 - percentage}%` }}
                         />
                       </div>
+                      <span className={`text-[10px] mt-1 ${selectedSize === cat ? 'text-blue-600 font-medium' : 'text-gray-500'}`}>
+                        {cat}
+                      </span>
                     </button>
                   )
                 })}
