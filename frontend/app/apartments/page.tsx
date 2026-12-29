@@ -45,8 +45,9 @@ type SortOrder = 'asc' | 'desc'
 function parseAddress(address: string) {
   const parts = address.split(' ')
   const city = parts[0] || ''
-  const district = parts.slice(1).join(' ') || ''
-  return { city, district }
+  const gu = parts[1] || ''
+  const dong = parts.slice(2).join(' ') || ''
+  return { city, gu, dong }
 }
 
 function getSizeCategory(households: number): string {
@@ -64,7 +65,8 @@ export default function ApartmentsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedSize, setSelectedSize] = useState<string>('전체')
   const [selectedCity, setSelectedCity] = useState<string>('전체')
-  const [selectedDistrict, setSelectedDistrict] = useState<string>('전체')
+  const [selectedGu, setSelectedGu] = useState<string>('전체')
+  const [selectedDong, setSelectedDong] = useState<string>('전체')
   const [sortKey, setSortKey] = useState<SortKey>('household_count')
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc')
 
@@ -92,16 +94,28 @@ export default function ApartmentsPage() {
     return ['전체', ...Array.from(citySet).sort()]
   }, [apartments])
 
-  const districts = useMemo(() => {
-    const districtSet = new Set<string>()
+  const gus = useMemo(() => {
+    const guSet = new Set<string>()
     apartments.forEach(apt => {
-      const { city, district } = parseAddress(apt.address)
+      const { city, gu } = parseAddress(apt.address)
       if (selectedCity === '전체' || city === selectedCity) {
-        if (district) districtSet.add(district)
+        if (gu) guSet.add(gu)
       }
     })
-    return ['전체', ...Array.from(districtSet).sort()]
+    return ['전체', ...Array.from(guSet).sort()]
   }, [apartments, selectedCity])
+
+  const dongs = useMemo(() => {
+    const dongSet = new Set<string>()
+    apartments.forEach(apt => {
+      const { city, gu, dong } = parseAddress(apt.address)
+      if ((selectedCity === '전체' || city === selectedCity) &&
+          (selectedGu === '전체' || gu === selectedGu)) {
+        if (dong) dongSet.add(dong)
+      }
+    })
+    return ['전체', ...Array.from(dongSet).sort()]
+  }, [apartments, selectedCity, selectedGu])
 
   const sizeCounts = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -117,12 +131,13 @@ export default function ApartmentsPage() {
 
   const filteredApartments = useMemo(() => {
     return apartments.filter(apt => {
-      const { city, district } = parseAddress(apt.address)
+      const { city, gu, dong } = parseAddress(apt.address)
       const households = parseInt(apt.total_household_count) || 0
       const sizeCategory = getSizeCategory(households)
 
       if (selectedCity !== '전체' && city !== selectedCity) return false
-      if (selectedDistrict !== '전체' && district !== selectedDistrict) return false
+      if (selectedGu !== '전체' && gu !== selectedGu) return false
+      if (selectedDong !== '전체' && dong !== selectedDong) return false
       if (selectedSize !== '전체' && sizeCategory !== selectedSize) return false
       if (searchTerm) {
         const term = searchTerm.toLowerCase()
@@ -132,7 +147,7 @@ export default function ApartmentsPage() {
       }
       return true
     })
-  }, [apartments, selectedCity, selectedDistrict, selectedSize, searchTerm])
+  }, [apartments, selectedCity, selectedGu, selectedDong, selectedSize, searchTerm])
 
   const sortedApartments = useMemo(() => {
     return [...filteredApartments].sort((a, b) => {
@@ -148,8 +163,8 @@ export default function ApartmentsPage() {
           bVal = parseAddress(b.address).city
           break
         case 'district':
-          aVal = parseAddress(a.address).district
-          bVal = parseAddress(b.address).district
+          aVal = parseAddress(a.address).gu + ' ' + parseAddress(a.address).dong
+          bVal = parseAddress(b.address).gu + ' ' + parseAddress(b.address).dong
           break
         case 'dong_count':
           aVal = parseInt(a.total_dong_count) || 0
@@ -249,7 +264,7 @@ export default function ApartmentsPage() {
           </div>
         </div>
 
-        {/* 시/구 선택 */}
+        {/* 시/구/동 선택 */}
         <div className="bg-white rounded-lg shadow p-4 mb-6">
           <div className="mb-3">
             <h3 className="text-sm font-medium text-gray-700 mb-2">시/도</h3>
@@ -259,7 +274,8 @@ export default function ApartmentsPage() {
                   key={city}
                   onClick={() => {
                     setSelectedCity(city)
-                    setSelectedDistrict('전체')
+                    setSelectedGu('전체')
+                    setSelectedDong('전체')
                   }}
                   className={`px-3 py-1 text-sm rounded-full transition-colors ${
                     selectedCity === city
@@ -273,20 +289,43 @@ export default function ApartmentsPage() {
             </div>
           </div>
           {selectedCity !== '전체' && (
-            <div>
-              <h3 className="text-sm font-medium text-gray-700 mb-2">구/동</h3>
+            <div className="mb-3">
+              <h3 className="text-sm font-medium text-gray-700 mb-2">구/군</h3>
               <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-                {districts.map(district => (
+                {gus.map(gu => (
                   <button
-                    key={district}
-                    onClick={() => setSelectedDistrict(district)}
+                    key={gu}
+                    onClick={() => {
+                      setSelectedGu(gu)
+                      setSelectedDong('전체')
+                    }}
                     className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                      selectedDistrict === district
+                      selectedGu === gu
                         ? 'bg-blue-600 text-white'
                         : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
                     }`}
                   >
-                    {district}
+                    {gu}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {selectedGu !== '전체' && (
+            <div>
+              <h3 className="text-sm font-medium text-gray-700 mb-2">동/읍/면</h3>
+              <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                {dongs.map(dong => (
+                  <button
+                    key={dong}
+                    onClick={() => setSelectedDong(dong)}
+                    className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                      selectedDong === dong
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-gray-100 hover:bg-gray-200 text-gray-700'
+                    }`}
+                  >
+                    {dong}
                   </button>
                 ))}
               </div>
@@ -374,12 +413,12 @@ export default function ApartmentsPage() {
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {sortedApartments.slice(0, 100).map((apt, idx) => {
-                  const { city, district } = parseAddress(apt.address)
+                  const { city, gu, dong } = parseAddress(apt.address)
                   return (
                     <tr key={apt.complex_no || idx} className="hover:bg-gray-50">
                       <td className="px-4 py-3 text-sm text-gray-900">{apt.complex_name}</td>
                       <td className="px-4 py-3 text-sm text-gray-600">{city}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{district}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600">{gu} {dong}</td>
                       <td className="px-4 py-3 text-sm text-gray-900 text-right">{parseInt(apt.total_dong_count || '0').toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-gray-900 text-right font-medium">{parseInt(apt.total_household_count || '0').toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{getApproveYear(apt.use_approve_ymd) || '-'}</td>
