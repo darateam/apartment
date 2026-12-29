@@ -319,6 +319,9 @@ export default function ApartmentsPage() {
                   >
                     최대평 <SortIcon columnKey="max_area" />
                   </th>
+                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
+                    평형
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -335,6 +338,7 @@ export default function ApartmentsPage() {
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{getAge(apt.use_approve_ymd) ? `${getAge(apt.use_approve_ymd)}년` : '-'}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{sqmToPyeong(apt.min_supply_area) || '-'}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{sqmToPyeong(apt.max_supply_area) || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-gray-500 max-w-xs truncate" title={apt.pyeong_names}>{apt.pyeong_names || '-'}</td>
                     </tr>
                   )
                 })}
