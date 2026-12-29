@@ -32,6 +32,14 @@ function sqmToPyeong(sqm: string): number {
   const val = parseFloat(sqm) || 0
   return Math.round(val / 3.3058)
 }
+
+function getMinMaxPyeong(pyeongNames: string): { min: number; max: number } {
+  if (!pyeongNames) return { min: 0, max: 0 }
+  const parts = pyeongNames.split(',').map(s => s.trim())
+  const firstVal = parseInt(parts[0]) || 0
+  const lastVal = parseInt(parts[parts.length - 1]) || 0
+  return { min: firstVal, max: lastVal }
+}
 type SortOrder = 'asc' | 'desc'
 
 function parseAddress(address: string) {
@@ -147,12 +155,12 @@ export default function ApartmentsPage() {
           bVal = getAge(b.use_approve_ymd)
           break
         case 'min_area':
-          aVal = parseFloat(a.min_supply_area) || 0
-          bVal = parseFloat(b.min_supply_area) || 0
+          aVal = getMinMaxPyeong(a.pyeong_names).min
+          bVal = getMinMaxPyeong(b.pyeong_names).min
           break
         case 'max_area':
-          aVal = parseFloat(a.max_supply_area) || 0
-          bVal = parseFloat(b.max_supply_area) || 0
+          aVal = getMinMaxPyeong(a.pyeong_names).max
+          bVal = getMinMaxPyeong(b.pyeong_names).max
           break
         default:
           return 0
@@ -307,8 +315,17 @@ export default function ApartmentsPage() {
                   >
                     년수 <SortIcon columnKey="age" />
                   </th>
-                  <th className="px-4 py-3 text-left text-sm font-medium text-gray-700">
-                    평형
+                  <th 
+                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('min_area')}
+                  >
+                    최소평 <SortIcon columnKey="min_area" />
+                  </th>
+                  <th 
+                    className="px-4 py-3 text-right text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-100"
+                    onClick={() => handleSort('max_area')}
+                  >
+                    최대평 <SortIcon columnKey="max_area" />
                   </th>
                 </tr>
               </thead>
@@ -324,7 +341,8 @@ export default function ApartmentsPage() {
                       <td className="px-4 py-3 text-sm text-gray-900 text-right font-medium">{parseInt(apt.total_household_count || '0').toLocaleString()}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{getApproveYear(apt.use_approve_ymd) || '-'}</td>
                       <td className="px-4 py-3 text-sm text-gray-600 text-right">{getAge(apt.use_approve_ymd) ? `${getAge(apt.use_approve_ymd)}년` : '-'}</td>
-                      <td className="px-4 py-3 text-sm text-gray-500 max-w-xs truncate" title={apt.pyeong_names}>{apt.pyeong_names || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 text-right">{getMinMaxPyeong(apt.pyeong_names).min || '-'}</td>
+                      <td className="px-4 py-3 text-sm text-gray-600 text-right">{getMinMaxPyeong(apt.pyeong_names).max || '-'}</td>
                     </tr>
                   )
                 })}
